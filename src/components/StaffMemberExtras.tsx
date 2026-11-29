@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { buildWhatsAppUrl, WHATSAPP_TEMPLATES } from "@/lib/whatsapp";
+
 import { MONTHS, cairoDate, fileToDataUrl } from "@/lib/app";
 import { ImageLightbox } from "@/components/ImageLightbox";
 
