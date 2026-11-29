@@ -101,6 +101,14 @@ export function Birthdays() {
   const [m, setM] = useState(now.getMonth() + 1);
   const { data } = useQuery({ queryKey: ["birthdays", m], queryFn: async () => { const { data, error } = await supabase.rpc("birthdays", { _month: m }); if (error) throw error; return data; } });
   const today = now.getDate();
+  const { data: phones } = useQuery({
+    queryKey: ["birthdays-phones"],
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("id, phone");
+      return Object.fromEntries((data || []).map((p) => [p.id, p.phone]));
+    },
+  });
+
   return (
     <section className={card}>
       <h2 className="mb-3 text-xl font-extrabold">🎂 أعياد الميلاد</h2>
