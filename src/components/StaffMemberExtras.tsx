@@ -383,10 +383,16 @@ export function TodayReadingCard() {
   const [reachedEnd, setReachedEnd] = useState(false);
   const [elapsed, setElapsed] = useState(0);
 
-  const { data: reading } = useQuery({
+    const { data: reading } = useQuery({
     queryKey: ["today-reading", today],
-    queryFn: async () => (await supabase.from("daily_readings").select("*").eq("reading_date", today).maybeSingle()).data,
+    queryFn: async () => {
+      const todayRes = await supabase.from("daily_readings").select("*").eq("reading_date", today).maybeSingle();
+      if (todayRes.data) return todayRes.data;
+      const latestRes = await supabase.from("daily_readings").select("*").order("reading_date", { ascending: false }).limit(1).maybeSingle();
+      return latestRes.data;
+    },
   });
+
 
   const { data: done } = useQuery({
     queryKey: ["reading-done", reading?.id],
