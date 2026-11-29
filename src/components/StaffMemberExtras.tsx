@@ -507,7 +507,10 @@ export function ReadingPlanner() {
     const { data: { user } } = await supabase.auth.getUser();
     const { error } = await supabase.from("daily_readings").upsert({ reading_date: date, book_nr: book, book_name: bk[1], chapter, points, created_by: user.id }, { onConflict: "reading_date" });
     if (error) return toast.error(error.message);
-    toast.success("تم حفظ قراءة اليوم"); qc.invalidateQueries({ queryKey: ["readings-plan"] });
+  toast.success("تم حفظ قراءة اليوم");
+qc.invalidateQueries({ queryKey: ["readings-plan"] });
+qc.invalidateQueries({ queryKey: ["today-reading"] });
+
   };
   return (
     <section className={card}>
