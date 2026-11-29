@@ -635,10 +635,7 @@ export function PersonDialog({ person, mode, onClose }: { person?: { id: string;
       });
     }
   }, [person?.id, mode]);
- supabase.rpc("staff_get_extra", { _id: person.id }).then(({ data }) => {
-      const r = data?.[0]; if (r) setF((x) => ({ ...x, phone2: r.phone2 ?? "", notes: r.staff_notes ?? "" }));
-    });
-  }, [person?.id, mode]);
+ 
   const inp = "w-full rounded-xl border-2 border-border bg-background px-3 py-2";
   const isNew = mode === "servant" && !person;
   
