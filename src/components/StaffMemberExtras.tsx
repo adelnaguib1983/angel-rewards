@@ -570,9 +570,27 @@ export function PersonDialog({ person, mode, onClose }: { person?: { id: string;
   const qc = useQueryClient();
   const [f, setF] = useState({ name: "", year: "", birth: "", phone: "", address: "", phone2: "", notes: "" });
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
+   useEffect(() => {
     setF({ name: person?.full_name ?? "", year: person?.academic_year ?? "", birth: person?.birth_date ?? "", phone: "", address: "", phone2: "", notes: "" });
-    if (person?.id && mode) supabase.rpc("staff_get_extra", { _id: person.id }).then(({ data }) => {
+    if (person?.id && mode) {
+      supabase.from("profiles").select("full_name, academic_year, birth_date, phone, address").eq("id", person.id).maybeSingle().then(({ data }) => {
+        if (data) {
+          setF((x) => ({
+            ...x,
+            name: data.full_name ?? x.name,
+            year: data.academic_year ?? x.year,
+            birth: data.birth_date ?? x.birth,
+            phone: data.phone ?? "",
+            address: data.address ?? "",
+          }));
+        }
+      });
+      supabase.rpc("staff_get_extra", { _id: person.id }).then(({ data }) => {
+        const r = data?.[0]; if (r) setF((x) => ({ ...x, phone2: r.phone2 ?? "", notes: r.staff_notes ?? "" }));
+      });
+    }
+  }, [person?.id, mode]);
+ supabase.rpc("staff_get_extra", { _id: person.id }).then(({ data }) => {
       const r = data?.[0]; if (r) setF((x) => ({ ...x, phone2: r.phone2 ?? "", notes: r.staff_notes ?? "" }));
     });
   }, [person?.id, mode]);
