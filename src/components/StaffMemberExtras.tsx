@@ -275,13 +275,37 @@ export function SuggestionDetail({ id, onClose }: { id: string | null; onClose: 
 
 
 export function PrepDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const [currentId, setCurrentId] = useState(id);
   const [gallery, setGallery] = useState<string[] | null>(null);
-  const { data } = useQuery({ queryKey: ["prep-detail", id], enabled: !!id, queryFn: async () => (await supabase.from("servant_preparations").select("*,profiles:user_id(full_name)").eq("id", id).maybeSingle()).data });
+
+  useEffect(() => { setCurrentId(id); }, [id]);
+
+  const { data: allPreps } = useQuery({
+    queryKey: ["all-preps-nav"],
+    enabled: !!currentId,
+    queryFn: async () => (await supabase.from("servant_preparations").select("id,week_start,notes,images,audio_url,video_url,profiles:user_id(full_name)").order("created_at", { ascending: false })).data ?? [],
+  });
+
+  const list = allPreps ?? [];
+  const idx = list.findIndex((p) => p.id === currentId);
+  const data = idx !== -1 ? list[idx] : null;
+
   return (
     <>
-      <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
+      <Dialog open={!!currentId} onOpenChange={(o) => !o && onClose()}>
         <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle>📘 تحضير {data?.profiles?.full_name ?? "الخادم"}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <div className="flex items-center justify-between pl-6">
+              <DialogTitle>📘 تحضير {data?.profiles?.full_name ?? "الخادم"}</DialogTitle>
+              {list.length > 1 && idx !== -1 && (
+                <div className="flex items-center gap-2 text-xs">
+                  <button disabled={idx <= 0} onClick={() => setCurrentId(list[idx - 1].id)} className="rounded-lg bg-muted px-2 py-1 font-bold disabled:opacity-40">السابق ◀</button>
+                  <span className="font-bold">{idx + 1} من {list.length}</span>
+                  <button disabled={idx >= list.length - 1} onClick={() => setCurrentId(list[idx + 1].id)} className="rounded-lg bg-muted px-2 py-1 font-bold disabled:opacity-40">▶ التالي</button>
+                </div>
+              )}
+            </div>
+          </DialogHeader>
           <div className="max-h-[65vh] overflow-y-auto space-y-3">
             <div className="text-xs text-muted-foreground">أسبوع {data?.week_start ?? ""}</div>
             <p className="my-3 whitespace-pre-wrap leading-7">{data?.notes || "بدون نص"}</p>
