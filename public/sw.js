@@ -71,15 +71,16 @@ self.addEventListener("fetch", (event) => {
   // للملفات والوسائط والخطوط: إرجاع المحفوظ فوراً وتحديثه في الخلفية
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
+       const fetchPromise = fetch(request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === "basic" || networkResponse.type === "cors")) {
+          if (networkResponse && networkResponse.status === 200 && (networkResponse.type === "basic" || networkResponse.type === "cors")) {
             const copy = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return networkResponse;
         })
         .catch(() => cachedResponse);
+
 
       return cachedResponse || fetchPromise;
     })
