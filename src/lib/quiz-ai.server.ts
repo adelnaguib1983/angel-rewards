@@ -57,8 +57,11 @@ export async function generateQuiz(input: QuizInput): Promise<QuizDraft> {
     throw new Error("مفتاح GEMINI_API_KEY غير مهيأ في إعدادات البيئة.");
   }
 
+  const pts = input.pointsPerQuestion || 3;
+
   const parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [];
   let userText = "";
+
 
   if (input.sourceType === "text") {
     userText = `المصدر (نص مكتوب):\n${(input.text || "").trim()}`;
