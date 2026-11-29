@@ -116,16 +116,29 @@ export function Birthdays() {
         <button key={n} onClick={() => setM(i + 1)} className={`rounded-xl px-2 py-1 text-xs font-bold ${m === i + 1 ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{n}</button>
       ))}</div>
       {!data?.length && <p className="text-muted-foreground">لا توجد أعياد ميلاد في شهر {MONTHS[m - 1]}.</p>}
-      <div className="grid gap-2 sm:grid-cols-2">{data?.map((b) => {
+           <div className="grid gap-2 sm:grid-cols-2">{data?.map((b) => {
         const isToday = m === now.getMonth() + 1 && b.day === today;
+        const phone = phones?.[b.id];
         return (
           <div key={b.id} className={`flex items-center gap-3 rounded-2xl p-3 ${isToday ? "bg-secondary text-secondary-foreground pop" : "bg-muted"}`}>
             {b.photo_url ? <img src={b.photo_url} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="text-3xl">{b.avatar}</span>}
             <div className="flex-1"><b>{b.full_name}</b><div className="text-xs opacity-80">{b.academic_year ?? ""}</div></div>
+            {isToday && phone && (
+              <a
+                href={buildWhatsAppUrl(phone, WHATSAPP_TEMPLATES.birthday(b.full_name)) || "#"}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700"
+                title="إرسال تهنئة عبر واتساب"
+              >
+                💬 تهنئة
+              </a>
+            )}
             <span className="rounded-full bg-card px-3 py-1 text-sm font-extrabold text-foreground">{isToday ? "🎉 اليوم" : `${b.day} ${MONTHS[m - 1]}`}</span>
           </div>
         );
       })}</div>
+
     </section>
   );
 }
