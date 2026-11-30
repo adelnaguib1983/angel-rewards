@@ -148,6 +148,8 @@ function ServantPage() {
 
   {tab === "prep" && <Prep userId={me.user.id} />}
   {tab === "attendance" && <DailyAttendanceSection />}
+{ tab === "fasts" && <ChurchFasts userId={me.user.id} /> }
+
   {tab === "suggest" && <ServantSuggestionsTab userId={me.user.id} />}
   {tab === "ai_quiz" && <AiQuizGeneratorSection />}
   {tab === "read" && (
