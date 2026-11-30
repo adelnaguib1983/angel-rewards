@@ -5,6 +5,8 @@ import { MediaView } from "@/components/MediaPlayers";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadServantMedia } from "@/lib/media";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { buildWhatsAppUrl, WHATSAPP_TEMPLATES } from "@/lib/whatsapp";
@@ -152,6 +154,35 @@ export function BirthdaysButton() {
     </>
   );
 }
+function useRecorder() {
+  const [recording, setRecording] = useState(false);
+  const [mr, setMr] = useState<MediaRecorder | null>(null);
+  const start = async (onDone: (file: File) => void) => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        onDone(new File([blob], `voice-${Date.now()}.webm`, { type: blob.type }));
+      };
+      rec.start();
+      setMr(rec);
+      setRecording(true);
+    } catch {
+      toast.error("تعذر الوصول إلى الميكروفون");
+    }
+  };
+  const stop = (cb?: (f: File) => void) => {
+    mr?.stop();
+    setRecording(false);
+    setMr(null);
+  };
+  return { recording, start, stop };
+}
+
 
 /* ---------- Suggestions ---------- */
 export function SuggestionForm() {
