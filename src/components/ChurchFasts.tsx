@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { supabase } from "../lib/supabase"; // تأكد من مسار ملف supabase في مشروعك
+
 export interface ChurchFast {
   id: string;
   name: string;
@@ -84,3 +87,142 @@ export const CHURCH_FASTS: ChurchFast[] = [
     basePoints: 20,
   },
 ];
+
+// 1. معادلة حساب النقاط التنازلية
+export function calculateFastingPoints(fast: ChurchFast, dayOfFast: number): number {
+  if (dayOfFast <= 1) return fast.basePoints; // من صام من اليوم الأول يحصل على العلامة كاملة
+  // كل يوم تأخير يقلل النسبة تدريجياً، مع ضمان حد أدنى 20% من النقاط
+  const penalty = Math.min(0.8, (dayOfFast - 1) / fast.days);
+  return Math.max(Math.round(fast.basePoints * 0.2), Math.round(fast.basePoints * (1 - penalty)));
+}
+
+// 2. حساب رقم يوم الصوم الحالي من تاريخ البداية التقديري
+function getCurrentDayOfFast(fast: ChurchFast, now: Date = new Date()): number {
+  if (fast.id === "wed_fri") {
+    const day = now.getDay(); // 3 = الأربعاء، 5 = الجمعة
+    if (day === 3) return 1;
+    if (day === 5) return 2;
+    return 1;
+  }
+
+  const year = now.getFullYear();
+  let startDate = new Date(year, fast.seasonStartMonth - 1, fast.seasonStartDay);
+
+  // لو الصوم يبدأ أواخر السنة (مثل الميلاد في 25 نوفمبر) ونحن الآن في يناير
+  const wrapsYear = fast.seasonEndMonth < fast.seasonStartMonth;
+  if (wrapsYear && now.getMonth() + 1 <= fast.seasonEndMonth) {
+    startDate = new Date(year - 1, fast.seasonStartMonth - 1, fast.seasonStartDay);
+  }
+
+  const todayMidnight = new Date(year, now.getMonth(), now.getDate());
+  const startMidnight = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+  const diffDays = Math.floor((todayMidnight.getTime() - startMidnight.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+
+  return Math.min(fast.days, Math.max(1, diffDays));
+}
+
+// 3. التحقق هل الصوم في موسمه الحالي أم لا
+function isFastInSeason(fast: ChurchFast, now: Date = new Date()): boolean {
+  if (fast.id === "wed_fri") {
+    const day = now.getDay();
+    return day === 3 || day === 5; // متاح الأربعاء والجمعة
+  }
+
+  const currentVal = (now.getMonth() + 1) * 100 + now.getDate();
+  const startVal = fast.seasonStartMonth * 100 + fast.seasonStartDay;
+  const endVal = fast.seasonEndMonth * 100 + fast.seasonEndDay;
+
+  if (startVal <= endVal) {
+    return currentVal >= startVal && currentVal <= endVal;
+  }
+  // حالة عبور نهاية السنة (مثل نوفمبر إلى يناير)
+  return currentVal >= startVal || currentVal <= endVal;
+}
+
+interface ChurchFastsProps {
+  userId: string;
+}
+
+export function ChurchFasts({ userId }: ChurchFastsProps) {
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const [registeredIds, setRegisteredIds] = useState<Record<string, boolean>>({});
+
+  const handleRegisterFast = async (fast: ChurchFast, currentDay: number) => {
+    if (!userId || submittingId) return;
+
+    setSubmittingId(fast.id);
+    const calculatedPoints = calculateFastingPoints(fast, currentDay);
+
+    const { error } = await supabase.from("point_adjustments").insert({
+      user_id: userId,
+      amount: calculatedPoints,
+      reason: `صيام: ${fast.name} (التسجيل في اليوم ${currentDay})`,
+    });
+
+    setSubmittingId(null);
+
+    if (error) {
+      console.error("Error inserting fast points:", error);
+      alert("تعذر تسجيل الصيام، حاول مرة أخرى.");
+      return;
+    }
+
+    setRegisteredIds((prev) => ({ ...prev, [fast.id]: true }));
+    alert(`تم تسجيل صيامك في ${fast.name} وإضافة ${calculatedPoints} نقطة.`);
+  };
+
+  const now = new Date();
+
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-bold">أصوام الكنيسة</h2>
+
+      <div className="grid gap-3">
+        {CHURCH_FASTS.map((fast) => {
+          const active = isFastInSeason(fast, now);
+          const currentDay = getCurrentDayOfFast(fast, now);
+          const expectedPoints = calculateFastingPoints(fast, currentDay);
+          const alreadyRegistered = Boolean(registeredIds[fast.id]);
+
+          return (
+            <div
+              key={fast.id}
+              className="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold">{fast.name}</h3>
+                  <span className="text-xs px-2 py-0.5 rounded bg-gray-100">
+                    {fast.days} {fast.days === 1 ? "يوم" : "أيام"}
+                  </span>
+                </div>
+                <p className="text-sm text-gray-600">{fast.description}</p>
+                <p className="text-xs text-gray-500">
+                  القواعد: {fast.rules} • العيد: {fast.feastDate}
+                </p>
+                <p className="text-xs font-medium">
+                  اليوم الحالي: {currentDay} • النقاط المستحقة الآن: {expectedPoints} نقطة (الحد الأقصى: {fast.basePoints})
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={!active || submittingId === fast.id || alreadyRegistered}
+                onClick={() => handleRegisterFast(fast, currentDay)}
+                className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium disabled:opacity-40 shrink-0"
+              >
+                {alreadyRegistered
+                  ? "تم التسجيل"
+                  : submittingId === fast.id
+                  ? "جاري التسجيل..."
+                  : active
+                  ? "تسجيل صيامي في هذا الصوم"
+                  : "خارج موسم الصوم"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
