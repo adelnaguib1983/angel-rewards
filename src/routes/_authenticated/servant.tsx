@@ -189,10 +189,22 @@ function Prep({ userId }: { userId: string }) {
   const loadedRef = useRef(false);
   const weekStart = fridayOf(cairoDate(new Date()));
 
-  const { data: mine } = useQuery({
-    queryKey: ["my-prep", weekStart],
-    queryFn: async () => (await supabase.from("servant_preparations").select("*").eq("user_id", userId).eq("week_start", weekStart).maybeSingle()).data,
-  });
+  // جلب تحضير هذا الأسبوع للتحرير
+const { data: mine } = useQuery({ ... });
+
+// جلب كل تحضيرات الخادم خلال السنة الخدمية الحالية
+const { data: mySeasonPreps } = useQuery({
+  queryKey: ["my-year-preps", userId],
+  queryFn: async () => {
+    const { data } = await supabase
+      .from("servant_preparations")
+      .select("*")
+      .eq("user_id", userId)
+      .order("week_start", { ascending: false });
+    return data ?? [];
+  },
+});
+
   useEffect(() => {
     if (mine && !loadedRef.current) {
       loadedRef.current = true;
