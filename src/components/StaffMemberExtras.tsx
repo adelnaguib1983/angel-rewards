@@ -264,6 +264,41 @@ const rec = useRecorder();
 }
 
 export function SuggestionDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
+const [replyText, setReplyText] = useState("");
+const [replying, setReplying] = useState(false);
+
+const handleSendReply = async () => {
+  if (!replyText.trim()) return toast.error("اكتب ردك أولاً");
+  setReplying(true);
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error } = await supabase
+      .from("suggestions")
+      .update({ reply: replyText.trim(), reply_by: user?.id })
+      .eq("id", id);
+    if (error) throw error;
+
+    // إرسال إشعار لصاحب الاقتراح
+    if (data?.user_id) {
+      await supabase.from("member_notifications").insert({
+        user_id: data.user_id,
+        kind: "suggestion",
+        message: `💡 تم الرد على اقتراحك: "${replyText.slice(0, 40)}..."`,
+        ref_id: id,
+      });
+    }
+
+    toast.success("تم إرسال الرد لصاحب الاقتراح بنجاح ✅");
+    setReplyText("");
+    qc.invalidateQueries({ queryKey: ["suggestion", id] });
+    qc.invalidateQueries({ queryKey: ["admin-all-suggestions"] });
+  } catch (err: any) {
+    toast.error(err.message);
+  } finally {
+    setReplying(false);
+  }
+};
+
   const qc = useQueryClient();
   const [gallery, setGallery] = useState<string[] | null>(null);
   const [deleting, setDeleting] = useState(false);
