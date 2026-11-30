@@ -189,14 +189,50 @@ export function SuggestionForm() {
   const qc = useQueryClient();
   const [body, setBody] = useState("");
   const [images, setImages] = useState<string[]>([]);
+const [audioFile, setAudioFile] = useState<File | null>(null);
+const [videoFile, setVideoFile] = useState<File | null>(null);
+const rec = useRecorder();
+
   const [busy, setBusy] = useState(false);
   const { data: mine } = useQuery({ queryKey: ["my-suggestions"], queryFn: async () => (await supabase.from("suggestions").select("*").order("created_at", { ascending: false }).limit(20)).data ?? [] });
   const send = async () => {
-    if (!body.trim()) return toast.error("اكتب اقتراحك");
-    setBusy(true);
+  if (!body.trim() && !images.length && !audioFile && !videoFile) {
+    return toast.error("اكتب اقتراحك أو أرفق وسائط");
+  }
+  setBusy(true);
+  try {
     const { data: { user } } = await supabase.auth.getUser();
-    const { error } = await supabase.from("suggestions").insert({ body: body.trim(), images, user_id: user.id });
+    if (!user) throw new Error("يجب تسجيل الدخول");
+
+    let audio_url: string | null = null;
+    let video_url: string | null = null;
+
+    // رفع الملفات الصوتية والمرئية إن وُجدت
+    if (audioFile) audio_url = await uploadServantMedia(audioFile, user.id);
+    if (videoFile) video_url = await uploadServantMedia(videoFile, user.id);
+
+    const { error } = await supabase.from("suggestions").insert({
+      body: body.trim() || "💡 اقتراح بمرفقات",
+      images,
+      audio_url,
+      video_url,
+      user_id: user.id
+    });
+
+    if (error) throw error;
+    toast.success("تم إرسال اقتراحك بنجاح 💡");
+    setBody("");
+    setImages([]);
+    setAudioFile(null);
+    setVideoFile(null);
+    qc.invalidateQueries({ queryKey: ["my-suggestions"] });
+  } catch (err: any) {
+    toast.error(err.message || "فشل إرسال الاقتراح");
+  } finally {
     setBusy(false);
+  }
+};
+
     if (error) return toast.error(error.message);
     toast.success("تم إرسال اقتراحك للخدام والمشرف 💡"); setBody(""); setImages([]);
     qc.invalidateQueries({ queryKey: ["my-suggestions"] });
