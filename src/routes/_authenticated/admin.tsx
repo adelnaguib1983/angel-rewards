@@ -699,6 +699,16 @@ function Notifications() {
   const [selected, setSelected] = useState<string | null>(null);
   const [item, setItem] = useState(null);
   const { data } = useQuery({ queryKey: ["admin-notif"], queryFn: async () => (await supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(100)).data ?? [] });
+const { data: allSuggestions } = useQuery({
+  queryKey: ["admin-all-suggestions"],
+  queryFn: async () => (
+    await supabase.from("suggestions").select(`
+      id, body, images, audio_url, video_url, reply, reply_by, created_at, user_id,
+      profiles:user_id(full_name, avatar, account_type)
+    `).order("created_at", { ascending: false })
+  ).data ?? []
+});
+
   const { data: preps } = useQuery({ queryKey: ["notif-prep-status"], queryFn: async () => (await supabase.rpc("admin_prep_status", { _offset: 0 })).data ?? [] });
   const { data: memberAbsence } = useQuery({ queryKey: ["notif-member-absence"], queryFn: async () => (await supabase.rpc("admin_absence_by_type", { _offset: 0, _type: "member" })).data ?? [] });
   const { data: servantAbsence } = useQuery({ queryKey: ["notif-servant-absence"], queryFn: async () => (await supabase.rpc("admin_absence_by_type", { _offset: 0, _type: "servant" })).data ?? [] });
