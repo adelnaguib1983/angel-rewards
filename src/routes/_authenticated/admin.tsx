@@ -719,7 +719,7 @@ const { data: allSuggestions } = useQuery({
     { key: "activity", icon: "✅", label: "أنشطة المخدومين", rows: (data ?? []).filter((n) => n.kind === "activity") },
         { key: "member_suggestions", icon: "💡", label: "اقتراحات المخدومين", rows: (allSuggestions ?? []).filter((s) => s.profiles?.account_type !== "servant") },
     { key: "servant_suggestions", icon: "💡", label: "اقتراحات الخدام", rows: (allSuggestions ?? []).filter((s) => s.profiles?.account_type === "servant") },
- => n.kind === "suggestion") },
+ 
     { key: "signup", icon: "📝", label: "طلبات التسجيل الجديدة", rows: (data ?? []).filter((n) => n.kind === "signup") },
     { key: "servant_absence", icon: "🚷", label: "غياب الخدام", rows: (servantAbsence ?? []).map((r) => ({ id: `sa-${r.id}`, message: `${r.full_name} غائب هذا الأسبوع`, read: false, created_at: new Date().toISOString(), synthetic: true })) },
     { key: "member_absence", icon: "🚫", label: "غياب المخدومين", rows: (memberAbsence ?? []).map((r) => ({ id: `ma-${r.id}`, message: `${r.full_name} · ${r.academic_year ?? "بدون مرحلة"}`, read: false, created_at: new Date().toISOString(), synthetic: true })) },
