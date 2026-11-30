@@ -459,89 +459,83 @@ const handleSendFeedback = async () => {
                 </div>
               )}
             </div>
-          </DialogHeader>
-          <div className="max-h-[65vh] overflow-y-auto space-y-3">
-            <div className="text-xs text-muted-foreground">أسبوع {data?.week_start ?? ""}</div>
-            <p className="my-3 whitespace-pre-wrap leading-7">{data?.notes || "بدون نص"}</p>
-            {!!data?.images?.length && <button onClick={() => setGallery(data.images)} className="rounded-xl bg-primary px-4 py-2 font-bold text-primary-foreground">فتح الصور ({data.images.length})</button>}
-            {(data?.audio_url || data?.video_url) && (
-{/* عرض تفاصيل التحضير بالكامل */}
-<div className="max-h-[70vh] overflow-y-auto space-y-4 p-1">
-  <div className="text-sm font-bold text-muted-foreground">📅 تحضير أسبوع: {data?.week_start}</div>
-  
-  {/* نص التحضير الكامل */}
-  <div className="rounded-2xl bg-muted/40 p-4 border border-border">
-    <h4 className="font-bold text-xs text-muted-foreground mb-1">الملاحظات والشرح:</h4>
-    <p className="whitespace-pre-wrap leading-7 font-medium text-foreground">{data?.notes || "لا توجد ملاحظات مكتوبة"}</p>
-  </div>
+                    </DialogHeader>
 
-  {/* الصور المرفقة */}
-  {!!data?.images?.length && (
-    <div className="space-y-2">
-      <h4 className="font-bold text-xs text-muted-foreground">الصور المرفقة ({data.images.length}):</h4>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {data.images.map((s, i) => (
-          <img key={i} src={s} alt="" onClick={() => setGallery(data.images)} className="h-28 w-full cursor-zoom-in rounded-xl object-cover border" />
-        ))}
-      </div>
-    </div>
-  )}
+        
+          <div className="max-h-[70vh] overflow-y-auto space-y-4 p-1">
+            <div className="text-sm font-bold text-muted-foreground">📅 تحضير أسبوع: {data?.week_start}</div>
+            
+            {/* نص التحضير الكامل */}
+            <div className="rounded-2xl bg-muted/40 p-4 border border-border">
+              <h4 className="font-bold text-xs text-muted-foreground mb-1">الملاحظات والشرح:</h4>
+              <p className="whitespace-pre-wrap leading-7 font-medium text-foreground">{data?.notes || "لا توجد ملاحظات مكتوبة"}</p>
+            </div>
 
-  {/* الصوت والفيديو المرفقان من الخادم */}
-  {(data?.audio_url || data?.video_url) && (
-    <div className="space-y-2">
-      <h4 className="font-bold text-xs text-muted-foreground">التسجيلات المرفقة:</h4>
-      {data.audio_url && <MediaView src={data.audio_url} kind="audio" />}
-      {data.video_url && <MediaView src={data.video_url} kind="video" />}
-    </div>
-  )}
-
-  {/* الردود السابقة إن وُجدت */}
-  {data?.feedback && (
-    <div className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-4 space-y-2">
-      <div className="font-extrabold text-primary text-sm">💬 رد المشرف السابق:</div>
-      <p className="text-sm whitespace-pre-wrap">{data.feedback}</p>
-      {data.feedback_audio_url && <MediaView src={data.feedback_audio_url} kind="audio" />}
-    </div>
-  )}
-
-  {/* نموذج تفاعل ورد المشرف الجديد */}
-  <div className="rounded-2xl border-2 border-border bg-card p-4 space-y-3">
-    <h4 className="font-extrabold text-sm flex items-center gap-2">✍️ الرد على التحضير والتفاعل:</h4>
-    <Textarea
-      value={feedbackText}
-      onChange={(e) => setFeedbackText(e.target.value)}
-      placeholder="اكتب ملاحظاتك وتشجيعك للخادم هنا..."
-      className="rounded-xl min-h-[80px]"
-    />
-    <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        onClick={() => (rec.recording ? rec.stop((f) => { setAudioFile(f); toast.success("تم تسجيل الفويس"); }) : rec.start((f) => setAudioFile(f)))}
-        className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${rec.recording ? "animate-pulse border-destructive bg-destructive/10 text-destructive" : "border-border hover:bg-muted"}`}
-      >
-        {rec.recording ? "⏹ إيقاف التسجيل" : "🎙️ تسجيل رد صوتي (فويس)"}
-      </button>
-      {audioFile && <span className="text-xs text-emerald-600 font-bold">✓ تم إرفاق فويس</span>}
-      
-      <button
-        type="button"
-        disabled={sending}
-        onClick={handleSendFeedback}
-        className="mr-auto rounded-xl bg-primary px-5 py-2 text-sm font-extrabold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-      >
-        {sending ? "جاري الإرسال..." : "إرسال الرد للخادم 🚀"}
-      </button>
-    </div>
-  </div>
-</div>
-
+            {/* الصور المرفقة إن وُجدت */}
+            {!!data?.images?.length && (
               <div className="space-y-2">
+                <h4 className="font-bold text-xs text-muted-foreground">الصور المرفقة ({data.images.length}):</h4>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {data.images.map((s, i) => (
+                    <img key={i} src={s} alt="" onClick={() => setGallery(data.images)} className="h-28 w-full cursor-zoom-in rounded-xl object-cover border" />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* الصوت والفيديو المرفقان من الخادم */}
+            {(data?.audio_url || data?.video_url) && (
+              <div className="space-y-2">
+                <h4 className="font-bold text-xs text-muted-foreground">التسجيلات المرفقة من الخادم:</h4>
                 {data.audio_url && <MediaView src={data.audio_url} kind="audio" />}
                 {data.video_url && <MediaView src={data.video_url} kind="video" />}
               </div>
             )}
+
+            {/* الردود السابقة إن وُجدت */}
+            {data?.feedback && (
+              <div className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-4 space-y-2">
+                <div className="font-extrabold text-primary text-sm">💬 رد المشرف السابق:</div>
+                <p className="text-sm whitespace-pre-wrap">{data.feedback}</p>
+                {data.feedback_audio_url && <MediaView src={data.feedback_audio_url} kind="audio" />}
+              </div>
+            )}
+
+            {/* نموذج تفاعل ورد المشرف الجديد */}
+            <div className="rounded-2xl border-2 border-border bg-card p-4 space-y-3">
+              <h4 className="font-extrabold text-sm flex items-center gap-2">✍️ الرد على التحضير والتفاعل:</h4>
+              <Textarea
+                value={feedbackText}
+                onChange={(e) => setFeedbackText(e.target.value)}
+                placeholder="اكتب ملاحظاتك وتشجيعك للخادم هنا..."
+                className="rounded-xl min-h-[80px]"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => (rec.recording ? rec.stop((f) => { setAudioFile(f); toast.success("تم تسجيل الفويس"); }) : rec.start((f) => setAudioFile(f)))}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${rec.recording ? "animate-pulse border-destructive bg-destructive/10 text-destructive" : "border-border hover:bg-muted"}`}
+                >
+                  {rec.recording ? "⏹ إيقاف التسجيل" : "🎙️ تسجيل رد صوتي (فويس)"}
+                </button>
+                {audioFile && <span className="text-xs text-emerald-600 font-bold">✓ تم إرفاق فويس</span>}
+                
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={handleSendFeedback}
+                  className="mr-auto rounded-xl bg-primary px-5 py-2 text-sm font-extrabold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                >
+                  {sending ? "جاري الإرسال..." : "إرسال الرد للخادم 🚀"}
+                </button>
+              </div>
+            </div>
           </div>
+        
+
+        </DialogContent>
+      </Dialog>
+
         </DialogContent>
       </Dialog>
       <ImageLightbox images={gallery} title="صور التحضير" onClose={() => setGallery(null)} />
