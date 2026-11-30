@@ -233,10 +233,7 @@ const rec = useRecorder();
   }
 };
 
-    if (error) return toast.error(error.message);
-    toast.success("تم إرسال اقتراحك للخدام والمشرف 💡"); setBody(""); setImages([]);
-    qc.invalidateQueries({ queryKey: ["my-suggestions"] });
-  };
+    
   return (
     <section className={card}>
       <h2 className="mb-3 text-xl font-extrabold">💡 اقتراحات</h2>
@@ -532,9 +529,6 @@ const handleSendFeedback = async () => {
             </div>
           </div>
         
-
-        </DialogContent>
-      </Dialog>
 
         </DialogContent>
       </Dialog>
