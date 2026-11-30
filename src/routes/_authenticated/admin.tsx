@@ -717,7 +717,9 @@ const { data: allSuggestions } = useQuery({
     { key: "prep", icon: "📘", label: "تحضير الخدام", rows: (data ?? []).filter((n) => n.kind === "prep") },
     { key: "visitation", icon: "📞", label: "افتقاد الخدام للمخدومين", rows: (data ?? []).filter((n) => n.kind === "visitation") },
     { key: "activity", icon: "✅", label: "أنشطة المخدومين", rows: (data ?? []).filter((n) => n.kind === "activity") },
-    { key: "suggestion", icon: "💡", label: "اقتراحات المخدومين", rows: (data ?? []).filter((n) => n.kind === "suggestion") },
+        { key: "member_suggestions", icon: "💡", label: "اقتراحات المخدومين", rows: (allSuggestions ?? []).filter((s) => s.profiles?.account_type !== "servant") },
+    { key: "servant_suggestions", icon: "💡", label: "اقتراحات الخدام", rows: (allSuggestions ?? []).filter((s) => s.profiles?.account_type === "servant") },
+ => n.kind === "suggestion") },
     { key: "signup", icon: "📝", label: "طلبات التسجيل الجديدة", rows: (data ?? []).filter((n) => n.kind === "signup") },
     { key: "servant_absence", icon: "🚷", label: "غياب الخدام", rows: (servantAbsence ?? []).map((r) => ({ id: `sa-${r.id}`, message: `${r.full_name} غائب هذا الأسبوع`, read: false, created_at: new Date().toISOString(), synthetic: true })) },
     { key: "member_absence", icon: "🚫", label: "غياب المخدومين", rows: (memberAbsence ?? []).map((r) => ({ id: `ma-${r.id}`, message: `${r.full_name} · ${r.academic_year ?? "بدون مرحلة"}`, read: false, created_at: new Date().toISOString(), synthetic: true })) },
@@ -726,7 +728,8 @@ const { data: allSuggestions } = useQuery({
   const active = categories.find((c) => c.key === selected);
   const openCategory = async (key: string) => {
     setSelected(key);
-    if (["prep", "visitation", "activity", "signup", "suggestion"].includes(key)) {
+    if (["prep", "visitation", "activity", "signup", "member_suggestions", "servant_suggestions"].includes(key)) {
+
       await supabase.from("notifications").update({ read: true }).eq("kind", key).eq("read", false);
       qc.invalidateQueries({ queryKey: ["admin-notif"] });
       qc.invalidateQueries({ queryKey: ["unread"] });
