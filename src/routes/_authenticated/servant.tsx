@@ -111,36 +111,40 @@ function ServantPage() {
 <AnnouncementsBoard userId={me.user.id} />
 
 
-  <nav className="my-5 flex flex-wrap gap-2">
-    {(
-      [
-        ["prep", "📘 تحضير الخادم"],
-        ["attendance", "📋 الحضور والغياب الأسبوعي"],
-        ["suggest", "💡 الاقتراحات"],
-        ["ai_quiz", "🤖 توليد المسابقات"],
-        ["preparch", "📚 أرشيف التحضيرات"],
-        ["monthly", "🗓️ برنامج الشهر"],
-        ["mentees", "👥 مخدوميني"],
-        ["spiritual", "🙏 حياتي الروحية"],
-        ["visitarch", "🗂️ أرشيف الافتقاد"],
-        ["read", "📖 القراءات اليومية"],
-      ] as const
-    ).map(([k, l]) => (
-      <button
-        key={k}
-        type="button"
-        onClick={() => setTab(k)}
-        className={`rounded-2xl border-2 px-4 py-2 font-bold transition ${
-          tab === k
-            ? "border-sky bg-sky text-primary-foreground pop"
-            : "border-border bg-card"
-        }`}
-      >
-        {l}
-      </button>
-    ))}
-    <BirthdaysButton />
-  </nav>
+ {/* شريط التنقل السفلي للخدام على الموبايل والأزرار على الكمبيوتر */}
+<nav aria-label="أقسام الخادم" className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto no-scrollbar gap-1 border-t-2 border-border bg-card/95 px-2 pb-[max(.35rem,env(safe-area-inset-bottom))] pt-1.5 shadow-2xl backdrop-blur md:static md:my-6 md:flex md:flex-wrap md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+  {(
+    [
+      ["prep", "📘", "تحضير الخادم"],
+      ["attendance", "📋", "الحضور والغياب"],
+      ["suggest", "💡", "الاقتراحات"],
+      ["fasts", "🐟", "أصوام الكنيسة"],
+      ["ai_quiz", "🤖", "توليد مسابقات"],
+      ["preparch", "📚", "أرشيف التحضير"],
+      ["monthly", "🗓️", "برنامج الشهر"],
+      ["mentees", "👥", "مخدوميني"],
+      ["spiritual", "🙏", "حياتي الروحية"],
+      ["visitarch", "🗂️", "أرشيف الافتقاد"],
+      ["read", "📖", "قراءات يومية"],
+      ["bday", "🎂", "أعياد الميلاد"],
+    ] as const
+  ).map(([k, icon, label]) => (
+    <button
+      key={k}
+      type="button"
+      onClick={() => setTab(k)}
+      className={`relative flex min-w-[4.2rem] flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-bold leading-tight transition md:min-w-0 md:flex-row md:gap-2 md:whitespace-nowrap md:rounded-2xl md:border-2 md:px-4 md:py-2 md:text-sm ${
+        tab === k
+          ? "bg-sky text-primary-foreground md:border-sky md:pop"
+          : "text-muted-foreground hover:bg-muted md:border-border md:bg-card md:text-foreground"
+      }`}
+    >
+      <span className="text-xl leading-none md:text-base">{icon}</span>
+      <span className="w-full truncate text-center">{label}</span>
+    </button>
+  ))}
+</nav>
+
 
   {tab === "prep" && <Prep userId={me.user.id} />}
   {tab === "attendance" && <DailyAttendanceSection />}
