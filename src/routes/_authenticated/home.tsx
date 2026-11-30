@@ -3,6 +3,7 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+
 import { supabase } from "@/integrations/supabase/client";
 import { AppHeader } from "@/components/AppHeader";
 import { DailySpiritualTracker } from "@/components/DailySpiritualTracker";
@@ -116,6 +117,8 @@ const isServantPreview = p?.account_type === "servant";
         {tab === "badges" && <><Badges /><StreakBadges /></>}
         {tab === "shop" && <Shop />}
         {tab === "board" && <Board myId={me.user.id} />}
+{ tab === "fasts" && <ChurchFasts userId={me.user.id} /> }
+
         {tab === "quiz" && <p className="py-2 text-center text-sm text-muted-foreground">المسابقات ودوري المسابقات ظاهرة أعلى الصفحة.</p>}
       </main>
     </div>
