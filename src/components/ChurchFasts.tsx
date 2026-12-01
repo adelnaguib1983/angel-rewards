@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { supabase } from "../lib/supabase"; // تأكد من مسار ملف supabase في مشروعك
-
+import { supabase } from "@/integrations/supabase/client";
 export interface ChurchFast {
   id: string;
   name: string;
