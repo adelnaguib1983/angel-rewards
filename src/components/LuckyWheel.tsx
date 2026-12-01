@@ -190,6 +190,13 @@ export function LuckyWheel({ userId }: { userId: string }) {
     if (isCorrect) {
       toast.success("إجابة صحيحة وممتازة! 🎉 تم إضافة 5 نقاط إلى رصيدك");
 
+      triggerCheerEffect({
+        type: "wheel",
+        title: "مبروك الإجابة الصحيحة! 🎡",
+        subtitle: `قسم ${activeSector?.label ?? "عجلة الحظ"}`,
+        points: 5,
+      });
+
       // محاولة إضافة النقاط لقاعدة البيانات
       try {
         await supabase.rpc("spin_wheel_reward", { _points: 5 });
