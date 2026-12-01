@@ -52,7 +52,7 @@ const QUIZ_SCHEMA = {
 };
 
 export async function generateQuiz(input: QuizInput): Promise<QuizDraft> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env["GEMINI_API_KEY"];
   if (!apiKey) {
     throw new Error("مفتاح GEMINI_API_KEY غير مهيأ في إعدادات البيئة.");
   }
@@ -83,7 +83,10 @@ export async function generateQuiz(input: QuizInput): Promise<QuizDraft> {
     if (!input.imageDataUrl) throw new Error("أرفق صورة المسابقة أولًا.");
     const match = input.imageDataUrl.match(/^data:([^;]+);base64,(.+)$/);
     if (!match) throw new Error("صيغة بيانات الصورة غير مدعومة.");
-    parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+    const mimeType = match[1];
+    const imageBase64 = match[2];
+    if (!mimeType || !imageBase64) throw new Error("بيانات الصورة غير مكتملة.");
+    parts.push({ inlineData: { mimeType, data: imageBase64 } });
     userText = "المصدر: صورة مرفوعة. اقرأ كل ما فيها بدقة (نصوص ومعلومات) وولّد الأسئلة منها.";
   } else if (input.sourceType === "audio") {
     if (!input.audioBase64) throw new Error("أرفق ملف الصوت أولًا.");
