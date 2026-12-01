@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-
+import { triggerCheerEffect } from "@/lib/cheerEffects";
 export interface ChurchFast {
   id: string;
   name: string;
