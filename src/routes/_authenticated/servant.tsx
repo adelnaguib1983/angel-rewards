@@ -103,47 +103,61 @@ function ServantPage() {
               <h1 className="text-3xl font-extrabold">{p?.full_name}</h1>
               <p className="text-sm text-muted-foreground">متابعة التحضير، الحضور والغياب الأسبوعي، الافتقاد، والتوجيهات المشتركة.</p>
             </div>
- {/* يظهر الإصحاح كاملًا هنا للخدام أيضًا في أول الصفحة */}
-<div className="mt-4">
-  <TodayReadingCard />
-</div>
 
-<AnnouncementsBoard userId={me.user.id} />
+            {/* تبويبات ثابتة في صفوف من 5 إلى 6 حسب حجم اسم التبويب، أسفل مربع أهلاً يا خادم وفوق لوحة الإعلانات */}
+            <nav
+              aria-label="أقسام الخادم"
+              className="mt-4 rounded-3xl border-2 border-border bg-card/90 p-3 shadow-sm pop float-in"
+            >
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                {(
+                  [
+                    ["prep", "📘", "تحضير الخادم"],
+                    ["attendance", "📋", "الحضور والغياب"],
+                    ["suggest", "💡", "الاقتراحات"],
+                    ["fasts", "🐟", "أصوام الكنيسة"],
+                    ["ai_quiz", "🤖", "توليد مسابقات"],
+                    ["preparch", "📚", "أرشيف التحضير"],
+                    ["monthly", "🗓️", "برنامج الشهر"],
+                    ["mentees", "👥", "مخدوميني"],
+                    ["spiritual", "🙏", "حياتي الروحية"],
+                    ["visitarch", "🗂️", "أرشيف الافتقاد"],
+                    ["read", "📖", "قراءات يومية"],
+                    ["bday", "🎂", "أعياد الميلاد"],
+                  ] as const
+                ).map(([k, icon, label]) => {
+                  const isLongLabel = label.length >= 12;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setTab(k)}
+                      className={`group flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-center transition ${
+                        isLongLabel ? "sm:col-span-2 md:col-span-2" : "col-span-1"
+                      } ${
+                        tab === k
+                          ? "border-sky bg-sky text-primary-foreground shadow-md pop"
+                          : "border-border bg-background text-foreground hover:border-sky/60 hover:bg-muted"
+                      }`}
+                    >
+                      <span className="text-2xl leading-none transition-transform group-hover:scale-105">
+                        {icon}
+                      </span>
+                      <span className="w-full break-words text-[11px] font-extrabold leading-snug sm:text-xs">
+                        {label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
 
+            <AnnouncementsBoard userId={me.user.id} />
 
- {/* شريط التنقل السفلي للخدام على الموبايل والأزرار على الكمبيوتر */}
-<nav aria-label="أقسام الخادم" className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto no-scrollbar gap-1 border-t-2 border-border bg-card/95 px-2 pb-[max(.35rem,env(safe-area-inset-bottom))] pt-1.5 shadow-2xl backdrop-blur md:static md:my-6 md:flex md:flex-wrap md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
-  {(
-    [
-      ["prep", "📘", "تحضير الخادم"],
-      ["attendance", "📋", "الحضور والغياب"],
-      ["suggest", "💡", "الاقتراحات"],
-      ["fasts", "🐟", "أصوام الكنيسة"],
-      ["ai_quiz", "🤖", "توليد مسابقات"],
-      ["preparch", "📚", "أرشيف التحضير"],
-      ["monthly", "🗓️", "برنامج الشهر"],
-      ["mentees", "👥", "مخدوميني"],
-      ["spiritual", "🙏", "حياتي الروحية"],
-      ["visitarch", "🗂️", "أرشيف الافتقاد"],
-      ["read", "📖", "قراءات يومية"],
-      ["bday", "🎂", "أعياد الميلاد"],
-    ] as const
-  ).map(([k, icon, label]) => (
-    <button
-      key={k}
-      type="button"
-      onClick={() => setTab(k)}
-      className={`relative flex min-w-[4.2rem] flex-shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-bold leading-tight transition md:min-w-0 md:flex-row md:gap-2 md:whitespace-nowrap md:rounded-2xl md:border-2 md:px-4 md:py-2 md:text-sm ${
-        tab === k
-          ? "bg-sky text-primary-foreground md:border-sky md:pop"
-          : "text-muted-foreground hover:bg-muted md:border-border md:bg-card md:text-foreground"
-      }`}
-    >
-      <span className="text-xl leading-none md:text-base">{icon}</span>
-      <span className="w-full truncate text-center">{label}</span>
-    </button>
-  ))}
-</nav>
+            {/* يظهر الإصحاح كاملًا هنا للخدام أيضًا */}
+            <div className="mt-4">
+              <TodayReadingCard />
+            </div>
 
 
   {tab === "prep" && <Prep userId={me.user.id} />}
