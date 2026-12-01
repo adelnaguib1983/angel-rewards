@@ -82,15 +82,16 @@ function Home() {
   const now = new Date();
 
   return (
-    <div className="stage-member pb-28 md:pb-16">
+    <div className="stage-member pb-36 md:pb-16">
       <AppHeader stage="member" isAdmin={me.isAdmin} name={p?.full_name} avatar={p?.avatar} photo={p?.photo_url}><NotificationsBell onOpen={openAnnouncement} onQuiz={openQuiz} /></AppHeader>
 
-      <main className="mx-auto max-w-6xl px-3 sm:px-4" dir="rtl">
-        <div className="flex items-start gap-2.5 sm:gap-4">
-          {/* شريط الاختصارات في عمود مستقل على اليمين من أول الصفحة تحت الجرس */}
+      <main className="mx-auto max-w-6xl space-y-4 px-2.5 sm:px-4" dir="rtl">
+        {/* صف علوي للشريط الجانبي + البطل وقراءة اليوم والمسابقات */}
+        <div className="flex items-start gap-2 sm:gap-3">
+          {/* شريط الاختصارات في عمود رفيع مستقل على اليمين تحت الجرس */}
           <aside
             aria-label="اختصارات الأنشطة والاقتراحات"
-            className="sticky top-20 z-20 flex w-20 shrink-0 flex-col gap-2 rounded-2xl border border-border bg-card/95 p-1.5 shadow-md sm:w-24 sm:p-2"
+            className="sticky top-20 z-20 flex w-16 shrink-0 flex-col gap-1.5 rounded-2xl border border-border bg-card/95 p-1 shadow-md sm:w-20 sm:p-1.5"
           >
             {[
               { id: "mass", icon: "⛪", label: "القداس", bg: "bg-blue-500 hover:bg-blue-600" },
@@ -114,54 +115,61 @@ function Home() {
                     setQuickActivity(item.id);
                   }
                 }}
-                className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-white shadow-sm transition-all duration-200 hover:brightness-105 active:scale-95 ${item.bg}`}
+                className={`flex w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-white shadow-sm transition-all duration-200 hover:brightness-105 active:scale-95 ${item.bg}`}
               >
-                <span className="text-lg leading-none sm:text-xl">{item.icon}</span>
-                <span className="w-full truncate text-center text-[10px] font-extrabold leading-tight sm:text-[11px]">
+                <span className="text-base leading-none sm:text-lg">{item.icon}</span>
+                <span className="w-full truncate text-center text-[9.5px] font-extrabold leading-tight sm:text-[10.5px]">
                   {item.label}
                 </span>
               </button>
             ))}
           </aside>
 
-          {/* العمود الرئيسي للمحتوى والكروت */}
+          {/* العمود الرئيسي للبطل، قراءة اليوم، والمسابقات */}
           <div className="min-w-0 flex-1 space-y-4">
             <StatsHero name={p?.full_name ?? ""} avatar={p?.avatar ?? "🦁"} photo={p?.photo_url} />
 
-            {/* قراءة اليوم تظهر هنا في قمة الصفحة كاملة إذا اختارها الخادم */}
+            {/* قراءة اليوم تظهر هنا بعرض مريح لسهولة القراءة */}
             <TodayReadingCard />
 
-            <section id="member-quizzes" className="scroll-mt-4 py-4" aria-labelledby="member-quizzes-heading">
+            <section id="member-quizzes" className="scroll-mt-4 py-2" aria-labelledby="member-quizzes-heading">
               <h2 id="member-quizzes-heading" className="mb-3 text-2xl font-extrabold">🧠 المسابقات</h2>
               <Quizzes />
               <div className="mt-4"><QuizLeague myId={me.user.id} /></div>
             </section>
-
-            <AnnouncementsBoard userId={me.user.id} />
-
-            <nav aria-label="أقسام التطبيق" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-2 border-border bg-card/95 px-1 pb-[max(.35rem,env(safe-area-inset-bottom))] pt-1.5 shadow-2xl backdrop-blur md:static md:my-6 md:flex md:flex-wrap md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
-              {TABS.map(([k, icon, label]) => (
-                <button key={k} onClick={() => k === "quiz" ? openQuiz() : setTab(k)}
-                  aria-current={tab === k ? "page" : undefined}
-                  className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-bold leading-tight transition md:flex-row md:gap-2 md:whitespace-nowrap md:rounded-2xl md:border-2 md:px-4 md:py-2 md:text-base ${tab === k ? "bg-primary text-primary-foreground md:border-primary md:pop" : "text-muted-foreground hover:bg-muted md:border-border md:bg-card md:text-foreground"}`}>
-                  <span aria-hidden="true" className="text-xl leading-none md:text-base">{icon}</span>
-                  <span className="w-full truncate text-center">{label}</span>
-                  {k === "quiz" && !!quizAlerts && <span className="absolute -left-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">{quizAlerts}</span>}
-                </button>
-              ))}
-            </nav>
-
-            {tab === "track" && <Tracker userId={me.user.id} externalActivity={quickActivity} onClearExternalActivity={() => setQuickActivity(null)} />}
-            {tab === "read" && <DailyReadings />}
-            {tab === "bday" && <Birthdays />}
-            {tab === "wheel" && <LuckyWheel userId={me.user.id} />}
-            {tab === "coach" && <WeeklyCoach />}
-            {tab === "badges" && <><Badges /><StreakBadges /></>}
-            {tab === "shop" && <Shop />}
-            {tab === "board" && <Board myId={me.user.id} />}
-            {tab === "fasts" && <ChurchFasts userId={me.user.id} />}
-            {tab === "quiz" && <p className="py-2 text-center text-sm text-muted-foreground">المسابقات ودوري المسابقات ظاهرة أعلى الصفحة.</p>}
           </div>
+        </div>
+
+        {/* لوحة الإعلانات بعرض كامل حتى لا يضيق نص الإعلان */}
+        <div className="w-full">
+          <AnnouncementsBoard userId={me.user.id} />
+        </div>
+
+        {/* شريط التبويبات السفلي المدمج */}
+        <nav aria-label="أقسام التطبيق" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-2 border-border bg-card/95 px-1 pb-[max(.25rem,env(safe-area-inset-bottom))] pt-1 shadow-2xl backdrop-blur md:static md:my-6 md:flex md:flex-wrap md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+          {TABS.map(([k, icon, label]) => (
+            <button key={k} onClick={() => k === "quiz" ? openQuiz() : setTab(k)}
+              aria-current={tab === k ? "page" : undefined}
+              className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-0.5 text-[10px] font-bold leading-tight transition md:flex-row md:gap-2 md:whitespace-nowrap md:rounded-2xl md:border-2 md:px-4 md:py-2 md:text-base ${tab === k ? "bg-primary text-primary-foreground md:border-primary md:pop" : "text-muted-foreground hover:bg-muted md:border-border md:bg-card md:text-foreground"}`}>
+              <span aria-hidden="true" className="text-lg leading-none md:text-base">{icon}</span>
+              <span className="w-full truncate text-center">{label}</span>
+              {k === "quiz" && !!quizAlerts && <span className="absolute -left-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">{quizAlerts}</span>}
+            </button>
+          ))}
+        </nav>
+
+        {/* محتوى التبويب النشط بعرض كامل لاستغلال المساحة */}
+        <div className="w-full">
+          {tab === "track" && <Tracker userId={me.user.id} externalActivity={quickActivity} onClearExternalActivity={() => setQuickActivity(null)} />}
+          {tab === "read" && <DailyReadings />}
+          {tab === "bday" && <Birthdays />}
+          {tab === "wheel" && <LuckyWheel userId={me.user.id} />}
+          {tab === "coach" && <WeeklyCoach />}
+          {tab === "badges" && <><Badges /><StreakBadges /></>}
+          {tab === "shop" && <Shop />}
+          {tab === "board" && <Board myId={me.user.id} />}
+          {tab === "fasts" && <ChurchFasts userId={me.user.id} />}
+          {tab === "quiz" && <p className="py-2 text-center text-sm text-muted-foreground">المسابقات ودوري المسابقات ظاهرة أعلى الصفحة.</p>}
         </div>
 
         {/* نافذة الاقتراحات من الشريط الجانبي */}
@@ -215,27 +223,27 @@ function StatsHero({ name, avatar, photo }: { name: string; avatar: string; phot
   const lv = levelOf(pts);
   return (
     <section className="grid gap-4 md:grid-cols-3">
-      <div className="pop flex items-center gap-4 rounded-3xl border-2 border-border bg-card p-5 md:col-span-2">
-        <button onClick={() => setPick(true)} className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-secondary text-5xl" title="غيّر الشخصية">{photo ? <img src={photo} alt="" className="h-full w-full rounded-2xl object-cover" /> : avatar}</button>
-        <div className="flex-1">
+      <div className="pop flex items-center gap-4 rounded-3xl border-2 border-border bg-card p-4 sm:p-5 md:col-span-2">
+        <button onClick={() => setPick(true)} className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-secondary text-4xl sm:h-20 sm:w-20 sm:text-5xl" title="غيّر الشخصية">{photo ? <img src={photo} alt="" className="h-full w-full rounded-2xl object-cover" /> : avatar}</button>
+        <div className="min-w-0 flex-1">
           <div className="text-sm font-bold text-primary">أهلا يا بطل 👋</div>
-          <h2 className="text-2xl font-extrabold"><span className="name-shimmer">{name}</span> · {lv.emoji} {lv.name} <button onClick={() => setEdit(true)} className="align-middle text-sm font-bold text-primary">✏️ بياناتي</button></h2>
+          <h2 className="text-xl font-extrabold sm:text-2xl"><span className="name-shimmer">{name}</span> · {lv.emoji} {lv.name} <button onClick={() => setEdit(true)} className="align-middle text-sm font-bold text-primary">✏️ بياناتي</button></h2>
           <Progress value={lv.progress} className="mt-3 h-3" />
           <div className="mt-1 text-xs text-muted-foreground">{lv.next ? `باقي ${lv.next.min - pts} نقطة للوصول إلى ${lv.next.name}` : "وصلت لأعلى مستوى! 👑"}</div>
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <div className="pop float-in rounded-3xl bg-primary p-3 text-primary-foreground">
           <div className="text-xs font-bold">⭐ مجموع النقاط</div>
-          <div className="font-display text-3xl font-extrabold">{pts}</div>
+          <div className="font-display text-2xl font-extrabold sm:text-3xl">{pts}</div>
         </div>
         <div className="pop float-in rounded-3xl bg-accent p-3 text-accent-foreground">
           <div className="text-xs font-bold">🎁 رصيد الهدايا</div>
-          <div className="font-display text-3xl font-extrabold">{data?.balance ?? 0}</div>
+          <div className="font-display text-2xl font-extrabold sm:text-3xl">{data?.balance ?? 0}</div>
         </div>
         <button onClick={() => setDed(true)} className="pop float-in rounded-3xl bg-destructive p-3 text-right text-destructive-foreground">
           <div className="text-xs font-bold">➖ الخصومات</div>
-          <div className="font-display text-3xl font-extrabold">{(data?.deductions ?? 0) + (data?.spent ?? 0)}</div>
+          <div className="font-display text-2xl font-extrabold sm:text-3xl">{(data?.deductions ?? 0) + (data?.spent ?? 0)}</div>
         </button>
       </div>
       <DeductionsDialog open={ded} onOpenChange={setDed} />
@@ -358,6 +366,7 @@ function Tracker({
     setVerseFor(null);
   };
   const sel = "w-full rounded-xl border-2 border-border bg-background px-3 py-2";
+  const selectedSetting = settings?.find((s) => s.key === activeActivity);
 
   return (
     <section dir="rtl">
@@ -373,38 +382,8 @@ function Tracker({
         <p className="mt-2 text-center font-extrabold text-primary">{cheer || (pct >= 100 ? "أكملت كل الأنشطة! 👑" : "كل نشاط يقرّبك من الهدية الجاية 🎁")}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {settings?.map((s, i) => (
-          <div key={s.key} className="float-in overflow-hidden rounded-3xl border-2 border-border bg-card shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-            <div className={`flex items-center gap-3 bg-gradient-to-l ${GRADS[i % 4]} p-4 text-primary-foreground`}>
-              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-background/25 text-3xl shadow-inner">{s.emoji}</div>
-              <div className="min-w-0 flex-1 font-extrabold">{s.label}</div>
-              <span className="shrink-0 rounded-full bg-background/90 px-3 py-1 text-sm font-extrabold text-foreground">+{s.points} ⭐</span>
-            </div>
-            <div className="grid grid-cols-4 gap-2 p-3">
-              {periods.map(({ w, from }) => {
-                const log = logs?.find((l) => l.activity === s.key && l.week === w);
-                const ok = log?.status === "approved";
-                const current = isCurMonth && curPeriod.w === w;
-                return (
-                  <button key={w} title={log?.verse ?? log?.admin_note ?? ""} disabled={!current}
-                    onClick={() => {
-                      if (log) { if (confirm("إلغاء هذا التسجيل؟")) remove.mutate(log.id); return; }
-                      if (s.key === "bible") { setBv({ t: "NT", book: NT_BOOK_NAMES[0], ch: "", vs: "", text: "" }); setVerseFor({ week: w }); return; }
-                      add.mutate({ activity: s.key, week: w });
-                    }}
-                    className={`flex flex-col items-center justify-center rounded-2xl py-2 text-xs font-bold transition active:scale-90 ${ok ? `bg-gradient-to-b ${GRADS[i % 4]} text-primary-foreground` : log ? "bg-destructive/20" : current ? "animate-pulse border-2 border-primary bg-primary/10 text-primary hover:scale-105" : "bg-muted text-muted-foreground opacity-70"}`}>
-                    <span className="text-lg">{ok ? "✓" : log ? "✗" : current ? "✍️" : "🔒"}</span>
-                    <span>{current && !log ? "سجّل الآن" : `أسبوع ${w}`}</span>
-                    <span className="text-[9px] opacity-70">جمعة {from.slice(8)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-      <p className="mt-3 text-center text-xs text-muted-foreground">🔒 يمكنك التسجيل أو الإلغاء في الأسبوع الحالي فقط.</p>
+      {/* تم إخفاء كروت الأنشطة الأسبوعية هنا وإبقاء الأنشطة في الشريط الجانبي فقط */}
+      <p className="mt-3 text-center text-xs text-muted-foreground">🔒 استخدم الشريط الجانبي لفتح الأنشطة وتسجيل الأسبوع الحالي.</p>
       <Verses logs={logs ?? []} />
 
       {/* نافذة عرض النشاط عند الضغط على اختصاره من الشريط الجانبي */}
@@ -412,19 +391,19 @@ function Tracker({
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
           <DialogHeader>
             <DialogTitle className="text-xl font-black">
-              {settings?.find((s) => s.key === activeActivity)?.label}
+              {selectedSetting?.emoji} {selectedSetting?.label}
             </DialogTitle>
           </DialogHeader>
           <div className="mt-3">
-            {settings?.filter((s) => s.key === activeActivity && s.key !== "bible").map((s) => (
-              <div key={s.key} className="space-y-4">
+            {selectedSetting && (
+              <div className="space-y-4">
                 <div className="flex items-center justify-between p-3 rounded-2xl bg-muted">
-                  <span className="font-extrabold text-sm">{s.label}</span>
-                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">+{s.points} نقطة</span>
+                  <span className="font-extrabold text-sm">{selectedSetting.label}</span>
+                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">+{selectedSetting.points} نقطة</span>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {periods.map(({ w }) => {
-                    const log = logs?.find((l) => l.activity === s.key && l.week === w);
+                    const log = logs?.find((l) => l.activity === selectedSetting.key && l.week === w);
                     const ok = log?.status === "approved";
                     const current = isCurMonth && curPeriod.w === w;
                     return (
@@ -433,7 +412,12 @@ function Tracker({
                         disabled={!current}
                         onClick={() => {
                           if (log) { if (confirm("إلغاء هذا التسجيل؟")) remove.mutate(log.id); return; }
-                          add.mutate({ activity: s.key, week: w });
+                          if (selectedSetting.key === "bible") {
+                            setBv({ t: "NT", book: NT_BOOK_NAMES[0], ch: "", vs: "", text: "" });
+                            setVerseFor({ week: w });
+                            return;
+                          }
+                          add.mutate({ activity: selectedSetting.key, week: w });
                         }}
                         className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 font-bold transition-all ${ok ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300" : current ? "border-primary bg-primary/5 text-primary hover:bg-primary/10" : "border-border opacity-40"}`}
                       >
@@ -444,7 +428,7 @@ function Tracker({
                   })}
                 </div>
               </div>
-            ))}
+            )}
           </div>
         </DialogContent>
       </Dialog>
