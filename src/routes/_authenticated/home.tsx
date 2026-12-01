@@ -330,6 +330,28 @@ function Tracker({
       setBurst(s?.points ?? 0); setTimeout(() => setBurst(null), 1400);
       setCheer(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
       toast.success(`رائع! +${s?.points ?? 0} نقطة ${s?.emoji ?? ""}`);
+      const add = useMutation({
+    mutationFn: async (v: { activity: string; week: number; verse?: string }) => {
+      const { error } = await supabase.from("activity_logs").insert({ user_id: userId, year: ym.y, month: ym.m, activity: v.activity, week: v.week, verse: v.verse ?? null });
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => {
+      const s = settings?.find((x) => x.key === v.activity);
+      setBurst(s?.points ?? 0); setTimeout(() => setBurst(null), 1400);
+      setCheer(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
+      toast.success(`رائع! +${s?.points ?? 0} نقطة ${s?.emoji ?? ""}`);
+
+      triggerCheerEffect({
+        type: "activity",
+        title: "أحسنت يا بطل! 💪",
+        subtitle: `سجّلت ${s?.label ?? "النشاط الأسبوعي"} للأسبوع ${v.week}`,
+        points: s?.points,
+      });
+
+      qc.invalidateQueries({ queryKey: ["logs"] }); qc.invalidateQueries({ queryKey: ["stats"] });
+    },
+    onError: (e) => toast.error((e as Error).message.includes("duplicate") ? "سجّلت هذا النشاط بالفعل" : (e as Error).message),
+  });
       qc.invalidateQueries({ queryKey: ["logs"] }); qc.invalidateQueries({ queryKey: ["stats"] });
     },
     onError: (e) => toast.error((e as Error).message.includes("duplicate") ? "سجّلت هذا النشاط بالفعل" : (e as Error).message),
