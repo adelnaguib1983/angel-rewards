@@ -1,5 +1,5 @@
 // @ts-nocheck -- strict index/optional checks relaxed for this screen; runtime guarded
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -8,18 +8,30 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppHeader } from "@/components/AppHeader";
 import { DailySpiritualTracker } from "@/components/DailySpiritualTracker";
 import { triggerCheerEffect } from "@/lib/cheerEffects";
-import { ACADEMIC_YEARS, validateContact, AVATARS, MONTHS, REDEEM_STATUS, monthPeriods, currentPeriod, levelOf, useMe, useSettings } from "@/lib/app";
+import {
+  ACADEMIC_YEARS,
+  validateContact,
+  AVATARS,
+  MONTHS,
+  REDEEM_STATUS,
+  monthPeriods,
+  currentPeriod,
+  levelOf,
+  useMe,
+  useSettings,
+  fileToDataUrl,
+  OT_BOOKS,
+  NT_BOOK_NAMES,
+} from "@/lib/app";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LuckyWheel } from "@/components/LuckyWheel";
-
 import { AnnouncementsBoard, NotificationsBell, Quizzes, openAnnouncement } from "@/components/MemberExtras";
 import { Birthdays, DailyReadings, QuizLeague, SuggestionForm, TodayReadingCard } from "@/components/StaffMemberExtras";
-import { fileToDataUrl, OT_BOOKS, NT_BOOK_NAMES } from "@/lib/app";
-import { CalendarView, StreakBadges, StreakCard, WeeklyCoach } from "@/components/HomeExtras";
+import { StreakBadges, WeeklyCoach } from "@/components/HomeExtras";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -36,33 +48,49 @@ export const Route = createFileRoute("/_authenticated/home")({
 });
 
 const TABS = [
-  ["track", "🗓️", "إنجازاتي"], ["read", "📖", "قراءات يومية"], ["wheel", "🎡", "عجلة الحظ"], ["fasts", "🐟", "أصوام الكنيسة"],
-  ["coach", "✨", "مرشدي"], ["badges", "🏅", "الأوسمة"], ["shop", "🎁", "الهدايا"], ["board", "🏆", "الشرف"], ["quiz", "🧠", "المسابقة"], ["bday", "🎂", "أعياد الميلاد"],
+  ["track", "🗓️", "إنجازاتي"],
+  ["read", "📖", "قراءات يومية"],
+  ["wheel", "🎡", "عجلة الحظ"],
+  ["fasts", "🐟", "أصوام الكنيسة"],
+  ["coach", "✨", "مرشدي"],
+  ["badges", "🏅", "الأوسمة"],
+  ["shop", "🎁", "الهدايا"],
+  ["board", "🏆", "الشرف"],
+  ["quiz", "🧠", "المسابقة"],
+  ["bday", "🎂", "أعياد الميلاد"],
 ] as const;
+
+type TabKey = (typeof TABS)[number][0];
 
 function Home() {
   const { data: me, isLoading } = useMe();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>("track");
+  const [modalTab, setModalTab] = useState<TabKey | null>(null);
   const [fill, setFill] = useState(false);
   const [quickActivity, setQuickActivity] = useState<string | null>(null);
+
   const { data: quizAlerts } = useQuery({
     queryKey: ["quiz-alert-count"],
     enabled: !!me,
-    queryFn: async () => (await supabase.from("member_notifications").select("id", { count: "exact", head: true }).eq("kind", "quiz").eq("read", false)).count ?? 0,
+    queryFn: async () =>
+      (
+        await supabase
+          .from("member_notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("kind", "quiz")
+          .eq("read", false)
+      ).count ?? 0,
   });
+
   const openQuiz = async () => {
-    setTab("quiz");
+    setModalTab("quiz");
     await supabase.from("member_notifications").update({ read: true }).eq("kind", "quiz").eq("read", false);
     qc.invalidateQueries({ queryKey: ["quiz-alert-count"] });
     qc.invalidateQueries({ queryKey: ["myNotifs"] });
-    setTimeout(() => document.getElementById("member-quizzes")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
+
   if (isLoading || !me) return <div className="p-10 text-center">...</div>;
   const p = me.profile;
-
-  // السماح للخادم بمعاينة صفحة المخدوم دون إعادة توجيهه
-  const isServantPreview = p?.account_type === "servant";
 
   if (!me.isAdmin && (!p || p.status !== "approved")) {
     return (
@@ -70,20 +98,37 @@ function Home() {
         <AppHeader name={p?.full_name} avatar={p?.avatar} />
         <div className="mx-auto mt-16 max-w-md rounded-3xl border-2 border-border bg-card p-8 text-center pop">
           <div className="text-6xl">{p?.status === "rejected" ? "🚫" : "⏳"}</div>
-          <h1 className="mt-4 text-2xl font-extrabold">{p?.status === "rejected" ? "لم تتم الموافقة على الحساب" : "طلبك قيد المراجعة"}</h1>
-          <p className="mt-2 text-muted-foreground">{p?.status === "rejected" ? "تواصل مع خادم الفصل." : "سيتم تفعيل حسابك بعد موافقة الخادم. ارجع قريبًا!"}</p>
-          {p?.status !== "rejected" && <button onClick={() => setFill(true)} className="pop mt-4 rounded-2xl bg-primary px-5 py-2 font-extrabold text-primary-foreground">📝 {p?.academic_year ? "مراجعة بياناتي" : "أكمل بياناتك الأساسية"}</button>}
-          <ContactDialog open={fill || (!!p && !p.academic_year && fill !== null)} onOpenChange={(o) => setFill(o ? true : null)} />
+          <h1 className="mt-4 text-2xl font-extrabold">
+            {p?.status === "rejected" ? "لم تتم الموافقة على الحساب" : "طلبك قيد المراجعة"}
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            {p?.status === "rejected"
+              ? "تواصل مع خادم الفصل."
+              : "سيتم تفعيل حسابك بعد موافقة الخادم. ارجع قريبًا!"}
+          </p>
+          {p?.status !== "rejected" && (
+            <button
+              onClick={() => setFill(true)}
+              className="pop mt-4 rounded-2xl bg-primary px-5 py-2 font-extrabold text-primary-foreground"
+            >
+              📝 {p?.academic_year ? "مراجعة بياناتي" : "أكمل بياناتك الأساسية"}
+            </button>
+          )}
+          <ContactDialog open={fill || (!!p && !p.academic_year)} onOpenChange={(o) => setFill(o)} />
         </div>
       </>
     );
   }
 
   const now = new Date();
+  const activeTabMeta = TABS.find(([k]) => k === modalTab);
+  const closeModalTab = () => setModalTab(null);
 
   return (
     <div className="stage-member pb-36 md:pb-16">
-      <AppHeader stage="member" isAdmin={me.isAdmin} name={p?.full_name} avatar={p?.avatar} photo={p?.photo_url}><NotificationsBell onOpen={openAnnouncement} onQuiz={openQuiz} /></AppHeader>
+      <AppHeader stage="member" isAdmin={me.isAdmin} name={p?.full_name} avatar={p?.avatar} photo={p?.photo_url}>
+        <NotificationsBell onOpen={openAnnouncement} onQuiz={openQuiz} />
+      </AppHeader>
 
       <main className="mx-auto max-w-6xl space-y-4 px-2.5 sm:px-4" dir="rtl">
         {/* صف علوي للشريط الجانبي + البطل وقراءة اليوم والمسابقات */}
@@ -111,7 +156,7 @@ function Home() {
                   if (item.id === "suggest" || item.id === "prayer" || item.id === "daily_bible") {
                     setQuickActivity(item.id);
                   } else {
-                    setTab("track");
+                    setModalTab("track");
                     setQuickActivity(item.id);
                   }
                 }}
@@ -135,7 +180,9 @@ function Home() {
             <section id="member-quizzes" className="scroll-mt-4 py-2" aria-labelledby="member-quizzes-heading">
               <h2 id="member-quizzes-heading" className="mb-3 text-2xl font-extrabold">🧠 المسابقات</h2>
               <Quizzes />
-              <div className="mt-4"><QuizLeague myId={me.user.id} /></div>
+              <div className="mt-4">
+                <QuizLeague myId={me.user.id} />
+              </div>
             </section>
           </div>
         </div>
@@ -146,35 +193,101 @@ function Home() {
         </div>
 
         {/* شريط التبويبات السفلي المدمج */}
-        <nav aria-label="أقسام التطبيق" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-2 border-border bg-card/95 px-1 pb-[max(.25rem,env(safe-area-inset-bottom))] pt-1 shadow-2xl backdrop-blur md:static md:my-6 md:flex md:flex-wrap md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+        <nav
+          aria-label="أقسام التطبيق"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-2 border-border bg-card/95 px-1 pb-[max(.25rem,env(safe-area-inset-bottom))] pt-1 shadow-2xl backdrop-blur md:static md:my-6 md:flex md:flex-wrap md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none"
+        >
           {TABS.map(([k, icon, label]) => (
-            <button key={k} onClick={() => k === "quiz" ? openQuiz() : setTab(k)}
-              aria-current={tab === k ? "page" : undefined}
-              className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-0.5 text-[10px] font-bold leading-tight transition md:flex-row md:gap-2 md:whitespace-nowrap md:rounded-2xl md:border-2 md:px-4 md:py-2 md:text-base ${tab === k ? "bg-primary text-primary-foreground md:border-primary md:pop" : "text-muted-foreground hover:bg-muted md:border-border md:bg-card md:text-foreground"}`}>
+            <button
+              key={k}
+              type="button"
+              onClick={() => (k === "quiz" ? openQuiz() : setModalTab(k))}
+              aria-current={modalTab === k ? "page" : undefined}
+              className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-0.5 text-[10px] font-bold leading-tight transition md:flex-row md:gap-2 md:whitespace-nowrap md:rounded-2xl md:border-2 md:px-4 md:py-2 md:text-base ${
+                modalTab === k
+                  ? "bg-primary text-primary-foreground md:border-primary md:pop"
+                  : "text-muted-foreground hover:bg-muted md:border-border md:bg-card md:text-foreground"
+              }`}
+            >
               <span aria-hidden="true" className="text-lg leading-none md:text-base">{icon}</span>
               <span className="w-full truncate text-center">{label}</span>
-              {k === "quiz" && !!quizAlerts && <span className="absolute -left-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">{quizAlerts}</span>}
+              {k === "quiz" && !!quizAlerts && (
+                <span className="absolute -left-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">
+                  {quizAlerts}
+                </span>
+              )}
             </button>
           ))}
         </nav>
 
-        {/* محتوى التبويب النشط بعرض كامل لاستغلال المساحة */}
-        <div className="w-full">
-          {tab === "track" && <Tracker userId={me.user.id} externalActivity={quickActivity} onClearExternalActivity={() => setQuickActivity(null)} />}
-          {tab === "read" && <DailyReadings />}
-          {tab === "bday" && <Birthdays />}
-          {tab === "wheel" && <LuckyWheel userId={me.user.id} />}
-          {tab === "coach" && <WeeklyCoach />}
-          {tab === "badges" && <><Badges /><StreakBadges /></>}
-          {tab === "shop" && <Shop />}
-          {tab === "board" && <Board myId={me.user.id} />}
-          {tab === "fasts" && <ChurchFasts userId={me.user.id} />}
-          {tab === "quiz" && <p className="py-2 text-center text-sm text-muted-foreground">المسابقات ودوري المسابقات ظاهرة أعلى الصفحة.</p>}
-        </div>
+        {/* شاشة منبثقة فوق الشاشة الرئيسية عند اختيار أي تبويب مع زر إغلاق X وزر رجوع */}
+        <Dialog open={!!modalTab} onOpenChange={(open) => !open && closeModalTab()}>
+          <DialogContent
+            className="flex max-h-[88vh] w-[96vw] max-w-4xl flex-col overflow-hidden p-0"
+            dir="rtl"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-3 sm:px-6">
+              <DialogHeader className="space-y-0 text-right">
+                <DialogTitle className="flex items-center gap-2 text-lg font-black sm:text-xl">
+                  <span>{activeTabMeta?.[1]}</span>
+                  <span>{activeTabMeta?.[2]}</span>
+                </DialogTitle>
+              </DialogHeader>
+
+              <button
+                type="button"
+                onClick={closeModalTab}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted px-3 py-1.5 text-xs font-extrabold text-foreground transition hover:bg-accent sm:text-sm"
+              >
+                <span>→</span>
+                <span>رجوع</span>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6">
+              {modalTab === "track" && (
+                <Tracker
+                  userId={me.user.id}
+                  externalActivity={quickActivity}
+                  onClearExternalActivity={() => setQuickActivity(null)}
+                />
+              )}
+              {modalTab === "read" && <DailyReadings />}
+              {modalTab === "bday" && <Birthdays />}
+              {modalTab === "wheel" && <LuckyWheel userId={me.user.id} />}
+              {modalTab === "coach" && <WeeklyCoach />}
+              {modalTab === "badges" && (
+                <div className="space-y-6">
+                  <Badges />
+                  <StreakBadges />
+                </div>
+              )}
+              {modalTab === "shop" && <Shop />}
+              {modalTab === "board" && <Board myId={me.user.id} />}
+              {modalTab === "fasts" && <ChurchFasts userId={me.user.id} />}
+              {modalTab === "quiz" && (
+                <div className="space-y-4">
+                  <Quizzes />
+                  <QuizLeague myId={me.user.id} />
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end border-t border-border bg-card/80 px-4 py-2.5 sm:px-6">
+              <button
+                type="button"
+                onClick={closeModalTab}
+                className="rounded-xl bg-primary px-5 py-2 text-sm font-extrabold text-primary-foreground transition hover:opacity-95"
+              >
+                رجوع للرئيسية
+              </button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* نافذة الاقتراحات من الشريط الجانبي */}
         <Dialog open={quickActivity === "suggest"} onOpenChange={(open) => !open && setQuickActivity(null)}>
-          <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
+          <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto" dir="rtl">
             <DialogHeader>
               <DialogTitle className="text-xl font-black">💡 اقتراحات</DialogTitle>
             </DialogHeader>
@@ -185,8 +298,11 @@ function Home() {
         </Dialog>
 
         {/* نافذة المتتبع اليومي للأنشطة الروحية من الشريط الجانبي */}
-        <Dialog open={quickActivity === "prayer" || quickActivity === "daily_bible"} onOpenChange={(open) => !open && setQuickActivity(null)}>
-          <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
+        <Dialog
+          open={quickActivity === "prayer" || quickActivity === "daily_bible"}
+          onOpenChange={(open) => !open && setQuickActivity(null)}
+        >
+          <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto" dir="rtl">
             <DialogHeader>
               <DialogTitle className="text-xl font-black">
                 {quickActivity === "prayer" ? "🙏 نشاط الصلاة اليومية" : "📖 قراءة الكتاب المقدس اليومية"}
@@ -221,17 +337,33 @@ function StatsHero({ name, avatar, photo }: { name: string; avatar: string; phot
   const [ded, setDed] = useState(false);
   const pts = data?.points ?? 0;
   const lv = levelOf(pts);
+
   return (
     <section className="grid gap-4 md:grid-cols-3">
       <div className="pop flex items-center gap-4 rounded-3xl border-2 border-border bg-card p-4 sm:p-5 md:col-span-2">
-        <button onClick={() => setPick(true)} className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-secondary text-4xl sm:h-20 sm:w-20 sm:text-5xl" title="غيّر الشخصية">{photo ? <img src={photo} alt="" className="h-full w-full rounded-2xl object-cover" /> : avatar}</button>
+        <button
+          type="button"
+          onClick={() => setPick(true)}
+          className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-secondary text-4xl sm:h-20 sm:w-20 sm:text-5xl"
+          title="غيّر الشخصية"
+        >
+          {photo ? <img src={photo} alt="" className="h-full w-full rounded-2xl object-cover" /> : avatar}
+        </button>
         <div className="min-w-0 flex-1">
           <div className="text-sm font-bold text-primary">أهلا يا بطل 👋</div>
-          <h2 className="text-xl font-extrabold sm:text-2xl"><span className="name-shimmer">{name}</span> · {lv.emoji} {lv.name} <button onClick={() => setEdit(true)} className="align-middle text-sm font-bold text-primary">✏️ بياناتي</button></h2>
+          <h2 className="text-xl font-extrabold sm:text-2xl">
+            <span className="name-shimmer">{name}</span> · {lv.emoji} {lv.name}{" "}
+            <button type="button" onClick={() => setEdit(true)} className="align-middle text-sm font-bold text-primary">
+              ✏️ بياناتي
+            </button>
+          </h2>
           <Progress value={lv.progress} className="mt-3 h-3" />
-          <div className="mt-1 text-xs text-muted-foreground">{lv.next ? `باقي ${lv.next.min - pts} نقطة للوصول إلى ${lv.next.name}` : "وصلت لأعلى مستوى! 👑"}</div>
+          <div className="mt-1 text-xs text-muted-foreground">
+            {lv.next ? `باقي ${lv.next.min - pts} نقطة للوصول إلى ${lv.next.name}` : "وصلت لأعلى مستوى! 👑"}
+          </div>
         </div>
       </div>
+
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <div className="pop float-in rounded-3xl bg-primary p-3 text-primary-foreground">
           <div className="text-xs font-bold">⭐ مجموع النقاط</div>
@@ -241,30 +373,79 @@ function StatsHero({ name, avatar, photo }: { name: string; avatar: string; phot
           <div className="text-xs font-bold">🎁 رصيد الهدايا</div>
           <div className="font-display text-2xl font-extrabold sm:text-3xl">{data?.balance ?? 0}</div>
         </div>
-        <button onClick={() => setDed(true)} className="pop float-in rounded-3xl bg-destructive p-3 text-right text-destructive-foreground">
+        <button
+          type="button"
+          onClick={() => setDed(true)}
+          className="pop float-in rounded-3xl bg-destructive p-3 text-right text-destructive-foreground"
+        >
           <div className="text-xs font-bold">➖ الخصومات</div>
-          <div className="font-display text-2xl font-extrabold sm:text-3xl">{(data?.deductions ?? 0) + (data?.spent ?? 0)}</div>
+          <div className="font-display text-2xl font-extrabold sm:text-3xl">
+            {(data?.deductions ?? 0) + (data?.spent ?? 0)}
+          </div>
         </button>
       </div>
+
       <DeductionsDialog open={ded} onOpenChange={setDed} />
       <ContactDialog open={edit} onOpenChange={setEdit} />
+
       <Dialog open={pick} onOpenChange={setPick}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>اختر شخصيتك</DialogTitle></DialogHeader>
-          <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-border p-3 text-center font-bold hover:bg-muted">📷 رفع صورتي الشخصية
-            <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
-              const f = e.target.files?.[0]; if (!f) return;
-              try { const url = await fileToDataUrl(f, 320); const { error } = await supabase.rpc("update_my_photo", { _photo: url }); if (error) throw error; toast.success("تم حفظ الصورة"); qc.invalidateQueries({ queryKey: ["me"] }); setPick(false); } catch (err) { toast.error((err as Error).message); }
-            }} /></label>
-          {photo && <button className="text-sm font-bold text-destructive" onClick={async () => { await supabase.rpc("update_my_photo", { _photo: null }); qc.invalidateQueries({ queryKey: ["me"] }); }}>إزالة الصورة</button>}
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>اختر شخصيتك</DialogTitle>
+          </DialogHeader>
+          <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-border p-3 text-center font-bold hover:bg-muted">
+            📷 رفع صورتي الشخصية
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                try {
+                  const url = await fileToDataUrl(f, 320);
+                  const { error } = await supabase.rpc("update_my_photo", { _photo: url });
+                  if (error) throw error;
+                  toast.success("تم حفظ الصورة");
+                  qc.invalidateQueries({ queryKey: ["me"] });
+                  setPick(false);
+                } catch (err) {
+                  toast.error((err as Error).message);
+                }
+              }}
+            />
+          </label>
+          {photo && (
+            <button
+              type="button"
+              className="text-sm font-bold text-destructive"
+              onClick={async () => {
+                await supabase.rpc("update_my_photo", { _photo: null });
+                qc.invalidateQueries({ queryKey: ["me"] });
+              }}
+            >
+              إزالة الصورة
+            </button>
+          )}
           <div className="grid grid-cols-5 gap-3">
             {AVATARS.map((a) => (
-              <button key={a} className="rounded-2xl bg-muted p-3 text-4xl hover:bg-primary"
+              <button
+                key={a}
+                type="button"
+                className="rounded-2xl bg-muted p-3 text-4xl hover:bg-primary"
                 onClick={async () => {
                   const { data: prof } = await supabase.from("profiles").select("full_name,class_name").single();
-                  await supabase.rpc("update_my_profile", { _name: prof?.full_name ?? name, _avatar: a, _class: prof?.class_name ?? "" });
-                  qc.invalidateQueries({ queryKey: ["me"] }); setPick(false);
-                }}>{a}</button>
+                  await supabase.rpc("update_my_profile", {
+                    _name: prof?.full_name ?? name,
+                    _avatar: a,
+                    _class: prof?.class_name ?? "",
+                  });
+                  qc.invalidateQueries({ queryKey: ["me"] });
+                  setPick(false);
+                }}
+              >
+                {a}
+              </button>
             ))}
           </div>
         </DialogContent>
@@ -273,14 +454,27 @@ function StatsHero({ name, avatar, photo }: { name: string; avatar: string; phot
   );
 }
 
-const GRADS = ["from-primary to-secondary", "from-sky to-primary", "from-accent to-sky", "from-secondary to-accent"];
 const CHEERS = ["أحسنت يا بطل! 💪", "استمر، أنت رائع! 🌟", "خطوة جميلة نحو الهدف! 🚀", "ربنا يباركك! 🙏"];
+
 function Burst({ pts }: { pts: number }) {
   return (
     <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center">
-      <div className="points-fly rounded-full bg-primary px-6 py-3 text-3xl font-extrabold text-primary-foreground shadow-xl">+{pts} ⭐</div>
+      <div className="points-fly rounded-full bg-primary px-6 py-3 text-3xl font-extrabold text-primary-foreground shadow-xl">
+        +{pts} ⭐
+      </div>
       {Array.from({ length: 24 }).map((_, i) => (
-        <span key={i} className="confetti" style={{ "--x": `${Math.cos(i) * (120 + (i % 5) * 40)}px`, "--y": `${Math.sin(i) * (120 + (i % 4) * 40)}px`, "--r": `${i * 47}deg`, background: `hsl(${i * 37} 85% 60%)` } as any} />
+        <span
+          key={i}
+          className="confetti"
+          style={
+            {
+              "--x": `${Math.cos(i) * (120 + (i % 5) * 40)}px`,
+              "--y": `${Math.sin(i) * (120 + (i % 4) * 40)}px`,
+              "--r": `${i * 47}deg`,
+              background: `hsl(${i * 37} 85% 60%)`,
+            } as any
+          }
+        />
       ))}
     </div>
   );
@@ -320,24 +514,23 @@ function Tracker({
       return data;
     },
   });
+
   const add = useMutation({
     mutationFn: async (v: { activity: string; week: number; verse?: string }) => {
-      const { error } = await supabase.from("activity_logs").insert({ user_id: userId, year: ym.y, month: ym.m, activity: v.activity, week: v.week, verse: v.verse ?? null });
+      const { error } = await supabase.from("activity_logs").insert({
+        user_id: userId,
+        year: ym.y,
+        month: ym.m,
+        activity: v.activity,
+        week: v.week,
+        verse: v.verse ?? null,
+      });
       if (error) throw error;
     },
     onSuccess: (_d, v) => {
       const s = settings?.find((x) => x.key === v.activity);
-      setBurst(s?.points ?? 0); setTimeout(() => setBurst(null), 1400);
-      setCheer(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
-      toast.success(`رائع! +${s?.points ?? 0} نقطة ${s?.emoji ?? ""}`);
-      const add = useMutation({
-    mutationFn: async (v: { activity: string; week: number; verse?: string }) => {
-      const { error } = await supabase.from("activity_logs").insert({ user_id: userId, year: ym.y, month: ym.m, activity: v.activity, week: v.week, verse: v.verse ?? null });
-      if (error) throw error;
-    },
-    onSuccess: (_d, v) => {
-      const s = settings?.find((x) => x.key === v.activity);
-      setBurst(s?.points ?? 0); setTimeout(() => setBurst(null), 1400);
+      setBurst(s?.points ?? 0);
+      setTimeout(() => setBurst(null), 1400);
       setCheer(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
       toast.success(`رائع! +${s?.points ?? 0} نقطة ${s?.emoji ?? ""}`);
 
@@ -348,45 +541,61 @@ function Tracker({
         points: s?.points,
       });
 
-      qc.invalidateQueries({ queryKey: ["logs"] }); qc.invalidateQueries({ queryKey: ["stats"] });
+      qc.invalidateQueries({ queryKey: ["logs"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
     },
-    onError: (e) => toast.error((e as Error).message.includes("duplicate") ? "سجّلت هذا النشاط بالفعل" : (e as Error).message),
+    onError: (e) =>
+      toast.error((e as Error).message.includes("duplicate") ? "سجّلت هذا النشاط بالفعل" : (e as Error).message),
   });
-      qc.invalidateQueries({ queryKey: ["logs"] }); qc.invalidateQueries({ queryKey: ["stats"] });
-    },
-    onError: (e) => toast.error((e as Error).message.includes("duplicate") ? "سجّلت هذا النشاط بالفعل" : (e as Error).message),
-  });
+
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error, count } = await supabase.from("activity_logs").delete({ count: "exact" }).eq("id", id);
       if (error) throw error;
       if (!count) throw new Error("لا يمكن إلغاء هذا التسجيل الآن");
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["logs"] }); qc.invalidateQueries({ queryKey: ["stats"] }); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["logs"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
+    },
     onError: (e) => toast.error((e as Error).message),
   });
 
-  const isNow = ym.y === now.getFullYear() && ym.m === now.getMonth() + 1;
   const isPast = ym.y < now.getFullYear() || (ym.y === now.getFullYear() && ym.m < now.getMonth() + 1);
-  // الأسبوع الحالي يبدأ الجمعة وينتهي الخميس، وقد يقع بدايته في الشهر السابق
   const curPeriod = currentPeriod(now);
   const isCurMonth = curPeriod.y === ym.y && curPeriod.m === ym.m && !isPast;
   const periods = monthPeriods(ym.y, ym.m);
+
   const shift = (d: number) => {
-    let m = ym.m + d, y = ym.y;
-    if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+    let m = ym.m + d;
+    let y = ym.y;
+    if (m < 1) {
+      m = 12;
+      y--;
+    }
+    if (m > 12) {
+      m = 1;
+      y++;
+    }
     setYm({ y, m });
   };
+
   const total = (settings?.length ?? 0) * Math.max(4, periods.length);
   const done = (logs ?? []).filter((l) => l.status === "approved").length;
   const pct = total ? Math.round((done / total) * 100) : 0;
   const books = bv.t === "OT" ? OT_BOOKS : NT_BOOK_NAMES;
+
   const saveVerse = () => {
     if (!bv.ch) return toast.error("حدد الأصحاح");
     const ref = `${bv.book} ${bv.ch}${bv.vs ? `: ${bv.vs}` : ""}`;
-    add.mutate({ activity: "bible", week: verseFor!.week, verse: bv.text.trim() ? `${bv.text.trim()} (${ref})` : ref });
+    add.mutate({
+      activity: "bible",
+      week: verseFor!.week,
+      verse: bv.text.trim() ? `${bv.text.trim()} (${ref})` : ref,
+    });
     setVerseFor(null);
   };
+
   const sel = "w-full rounded-xl border-2 border-border bg-background px-3 py-2";
   const selectedSetting = settings?.find((s) => s.key === activeActivity);
 
@@ -394,23 +603,37 @@ function Tracker({
     <section dir="rtl">
       {burst !== null && <Burst pts={burst} />}
       <div className="mb-4 flex items-center justify-between">
-        <button onClick={() => shift(-1)} className="rounded-xl bg-card px-4 py-2 font-bold hover:bg-muted">→</button>
-        <h2 className="text-2xl font-extrabold">{MONTHS[ym.m - 1]} {ym.y}</h2>
-        <button onClick={() => shift(1)} className="rounded-xl bg-card px-4 py-2 font-bold hover:bg-muted">←</button>
-      </div>
-      <div className="mb-5 rounded-3xl border-2 border-border bg-card p-4">
-        <div className="mb-2 flex justify-between text-sm font-bold"><span>إنجاز الشهر</span><span>{done}/{total} · {pct}%</span></div>
-        <Progress value={pct} className="h-3 transition-all" />
-        <p className="mt-2 text-center font-extrabold text-primary">{cheer || (pct >= 100 ? "أكملت كل الأنشطة! 👑" : "كل نشاط يقرّبك من الهدية الجاية 🎁")}</p>
+        <button type="button" onClick={() => shift(-1)} className="rounded-xl bg-muted px-4 py-2 font-bold hover:bg-accent">
+          →
+        </button>
+        <h2 className="text-xl font-extrabold sm:text-2xl">
+          {MONTHS[ym.m - 1]} {ym.y}
+        </h2>
+        <button type="button" onClick={() => shift(1)} className="rounded-xl bg-muted px-4 py-2 font-bold hover:bg-accent">
+          ←
+        </button>
       </div>
 
-      {/* تم إخفاء كروت الأنشطة الأسبوعية هنا وإبقاء الأنشطة في الشريط الجانبي فقط */}
-      <p className="mt-3 text-center text-xs text-muted-foreground">🔒 استخدم الشريط الجانبي لفتح الأنشطة وتسجيل الأسبوع الحالي.</p>
+      <div className="mb-5 rounded-3xl border-2 border-border bg-card p-4">
+        <div className="mb-2 flex justify-between text-sm font-bold">
+          <span>إنجاز الشهر</span>
+          <span>
+            {done}/{total} · {pct}%
+          </span>
+        </div>
+        <Progress value={pct} className="h-3 transition-all" />
+        <p className="mt-2 text-center font-extrabold text-primary">
+          {cheer || (pct >= 100 ? "أكملت كل الأنشطة! 👑" : "كل نشاط يقرّبك من الهدية الجاية 🎁")}
+        </p>
+      </div>
+
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        🔒 استخدم الشريط الجانبي لفتح الأنشطة وتسجيل الأسبوع الحالي.
+      </p>
       <Verses logs={logs ?? []} />
 
-      {/* نافذة عرض النشاط عند الضغط على اختصاره من الشريط الجانبي */}
       <Dialog open={!!activeActivity} onOpenChange={(open) => !open && setActiveActivity(null)}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto" dir="rtl">
           <DialogHeader>
             <DialogTitle className="text-xl font-black">
               {selectedSetting?.emoji} {selectedSetting?.label}
@@ -419,9 +642,11 @@ function Tracker({
           <div className="mt-3">
             {selectedSetting && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between p-3 rounded-2xl bg-muted">
-                  <span className="font-extrabold text-sm">{selectedSetting.label}</span>
-                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">+{selectedSetting.points} نقطة</span>
+                <div className="flex items-center justify-between rounded-2xl bg-muted p-3">
+                  <span className="text-sm font-extrabold">{selectedSetting.label}</span>
+                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                    +{selectedSetting.points} نقطة
+                  </span>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {periods.map(({ w }) => {
@@ -431,9 +656,13 @@ function Tracker({
                     return (
                       <button
                         key={w}
+                        type="button"
                         disabled={!current}
                         onClick={() => {
-                          if (log) { if (confirm("إلغاء هذا التسجيل؟")) remove.mutate(log.id); return; }
+                          if (log) {
+                            if (confirm("إلغاء هذا التسجيل؟")) remove.mutate(log.id);
+                            return;
+                          }
                           if (selectedSetting.key === "bible") {
                             setBv({ t: "NT", book: NT_BOOK_NAMES[0], ch: "", vs: "", text: "" });
                             setVerseFor({ week: w });
@@ -441,10 +670,16 @@ function Tracker({
                           }
                           add.mutate({ activity: selectedSetting.key, week: w });
                         }}
-                        className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 font-bold transition-all ${ok ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300" : current ? "border-primary bg-primary/5 text-primary hover:bg-primary/10" : "border-border opacity-40"}`}
+                        className={`flex flex-col items-center justify-center rounded-xl border-2 p-3 font-bold transition-all ${
+                          ok
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                            : current
+                              ? "border-primary bg-primary/5 text-primary hover:bg-primary/10"
+                              : "border-border opacity-40"
+                        }`}
                       >
                         <span className="text-xs">أسبوع {w}</span>
-                        <span className="text-lg mt-1">{ok ? "✅" : "⏳"}</span>
+                        <span className="mt-1 text-lg">{ok ? "✅" : "⏳"}</span>
                       </button>
                     );
                   })}
@@ -456,20 +691,71 @@ function Tracker({
       </Dialog>
 
       <Dialog open={!!verseFor} onOpenChange={(o) => !o && setVerseFor(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>📖 قراءة وحفظ الكتاب المقدس</DialogTitle></DialogHeader>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>📖 قراءة وحفظ الكتاب المقدس</DialogTitle>
+          </DialogHeader>
           <div className="grid grid-cols-2 gap-2">
-            {[["OT", "العهد القديم"], ["NT", "العهد الجديد"]].map(([k, l]) => (
-              <button key={k} onClick={() => setBv({ ...bv, t: k, book: (k === "OT" ? OT_BOOKS : NT_BOOK_NAMES)[0] })} className={`rounded-xl py-2 font-bold ${bv.t === k ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{l}</button>
+            {[
+              ["OT", "العهد القديم"],
+              ["NT", "العهد الجديد"],
+            ].map(([k, l]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setBv({ ...bv, t: k, book: (k === "OT" ? OT_BOOKS : NT_BOOK_NAMES)[0] })}
+                className={`rounded-xl py-2 font-bold ${
+                  bv.t === k ? "bg-primary text-primary-foreground" : "bg-muted"
+                }`}
+              >
+                {l}
+              </button>
             ))}
           </div>
-          <label className="text-sm font-bold">السفر<select className={sel} value={bv.book} onChange={(e) => setBv({ ...bv, book: e.target.value })}>{books.map((b) => <option key={b}>{b}</option>)}</select></label>
+          <label className="text-sm font-bold">
+            السفر
+            <select className={sel} value={bv.book} onChange={(e) => setBv({ ...bv, book: e.target.value })}>
+              {books.map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </select>
+          </label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-sm font-bold">الأصحاح<input type="number" min={1} max={150} className={sel} value={bv.ch} onChange={(e) => setBv({ ...bv, ch: e.target.value })} /></label>
-            <label className="text-sm font-bold">الآيات<input className={sel} placeholder="مثال: 16 أو 1-5" value={bv.vs} onChange={(e) => setBv({ ...bv, vs: e.target.value })} /></label>
+            <label className="text-sm font-bold">
+              الأصحاح
+              <input
+                type="number"
+                min={1}
+                max={150}
+                className={sel}
+                value={bv.ch}
+                onChange={(e) => setBv({ ...bv, ch: e.target.value })}
+              />
+            </label>
+            <label className="text-sm font-bold">
+              الآيات
+              <input
+                className={sel}
+                placeholder="مثال: 16 أو 1-5"
+                value={bv.vs}
+                onChange={(e) => setBv({ ...bv, vs: e.target.value })}
+              />
+            </label>
           </div>
-          <Textarea rows={3} value={bv.text} maxLength={500} onChange={(e) => setBv({ ...bv, text: e.target.value })} placeholder="نص الآية المحفوظة (اختياري)" />
-          <button className="pop rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground" onClick={saveVerse}>حفظ</button>
+          <Textarea
+            rows={3}
+            value={bv.text}
+            maxLength={500}
+            onChange={(e) => setBv({ ...bv, text: e.target.value })}
+            placeholder="نص الآية المحفوظة (اختياري)"
+          />
+          <button
+            type="button"
+            className="pop rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground"
+            onClick={saveVerse}
+          >
+            حفظ
+          </button>
         </DialogContent>
       </Dialog>
     </section>
@@ -498,13 +784,21 @@ function Badges() {
     queryFn: async () => (await supabase.from("badges").select("*").order("threshold")).data ?? [],
   });
   const pts = stats?.points ?? 0;
+
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
       {badges?.map((b) => {
         const got = pts >= b.threshold;
         return (
-          <div key={b.id} className={`rounded-3xl border-2 p-5 text-center transition ${got ? "border-primary bg-card pop" : "border-border bg-muted/40 opacity-60 grayscale"}`}>
-            <div className={`text-6xl ${got ? "animate-bounce" : ""}`} style={{ animationIterationCount: 2 }}>{b.emoji}</div>
+          <div
+            key={b.id}
+            className={`rounded-3xl border-2 p-5 text-center transition ${
+              got ? "pop border-primary bg-card" : "border-border bg-muted/40 opacity-60 grayscale"
+            }`}
+          >
+            <div className={`text-6xl ${got ? "animate-bounce" : ""}`} style={{ animationIterationCount: 2 }}>
+              {b.emoji}
+            </div>
             <div className="mt-2 font-display text-lg font-extrabold">{b.name}</div>
             <div className="text-xs text-muted-foreground">{b.description}</div>
             <div className="mt-2 text-xs font-bold">{got ? "✓ حصلت عليه" : `${b.threshold} نقطة`}</div>
@@ -524,14 +818,23 @@ function Shop() {
   });
   const { data: mine } = useQuery({
     queryKey: ["myRedemptions"],
-    queryFn: async () => (await supabase.from("redemptions").select("*, gifts(name, emoji)").order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () =>
+      (await supabase.from("redemptions").select("*, gifts(name, emoji)").order("created_at", { ascending: false }))
+        .data ?? [],
   });
   const redeem = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.rpc("redeem_gift", { _gift_id: id }); if (error) throw error; },
-    onSuccess: () => { toast.success("تم إرسال طلبك للخادم 🎉"); qc.invalidateQueries(); },
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("redeem_gift", { _gift_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("تم إرسال طلبك للخادم 🎉");
+      qc.invalidateQueries();
+    },
     onError: (e) => toast.error((e as Error).message),
   });
   const bal = stats?.balance ?? 0;
+
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
@@ -544,8 +847,12 @@ function Shop() {
               <div className="flex-1 text-xs text-muted-foreground">{g.description}</div>
               <div className="mt-3 font-display text-2xl font-extrabold text-primary">{g.cost} ⭐</div>
               <div className="text-xs text-muted-foreground">متبقي {g.stock}</div>
-              <button disabled={!can || redeem.isPending} onClick={() => confirm(`استبدال ${g.cost} نقطة بـ ${g.name}؟`) && redeem.mutate(g.id)}
-                className="mt-3 rounded-2xl bg-secondary py-2 font-bold text-secondary-foreground disabled:bg-muted disabled:text-muted-foreground">
+              <button
+                type="button"
+                disabled={!can || redeem.isPending}
+                onClick={() => confirm(`استبدال ${g.cost} نقطة بـ ${g.name}؟`) && redeem.mutate(g.id)}
+                className="mt-3 rounded-2xl bg-secondary py-2 font-bold text-secondary-foreground disabled:bg-muted disabled:text-muted-foreground"
+              >
                 {g.stock <= 0 ? "نفدت" : can ? "استبدل" : `ينقصك ${g.cost - bal}`}
               </button>
             </div>
@@ -558,9 +865,14 @@ function Shop() {
         <div className="space-y-2">
           {mine?.map((r) => (
             <div key={r.id} className="flex items-center justify-between rounded-2xl bg-card p-3">
-              <div><span className="text-2xl">{r.gifts?.emoji}</span> <b>{r.gifts?.name}</b> <span className="text-sm text-muted-foreground">· {r.cost} نقطة</span>
-                {r.admin_note && <div className="text-xs text-muted-foreground">{r.admin_note}</div>}</div>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold ${REDEEM_STATUS[r.status]?.cls}`}>{REDEEM_STATUS[r.status]?.label}</span>
+              <div>
+                <span className="text-2xl">{r.gifts?.emoji}</span> <b>{r.gifts?.name}</b>{" "}
+                <span className="text-sm text-muted-foreground">· {r.cost} نقطة</span>
+                {r.admin_note && <div className="text-xs text-muted-foreground">{r.admin_note}</div>}
+              </div>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${REDEEM_STATUS[r.status]?.cls}`}>
+                {REDEEM_STATUS[r.status]?.label}
+              </span>
             </div>
           ))}
         </div>
@@ -574,38 +886,80 @@ function Board({ myId }: { myId: string }) {
   const { data } = useQuery({
     queryKey: ["leaderboard", mode],
     queryFn: async () => {
-      if (mode === "all") return ((await supabase.rpc("leaderboard")).data ?? []).map((r, i, a) => ({ ...r, rank: a.findIndex((x) => x.points === r.points) + 1 }));
+      if (mode === "all")
+        return ((await supabase.rpc("leaderboard")).data ?? []).map((r, _i, a) => ({
+          ...r,
+          rank: a.findIndex((x) => x.points === r.points) + 1,
+        }));
       return (await supabase.rpc("weekly_leaderboard", { _offset: mode === "week" ? 0 : 1 })).data ?? [];
     },
   });
   const medals = ["🥇", "🥈", "🥉"];
   const top = data?.slice(0, 5) ?? [];
+
   return (
     <div>
       <h2 className="mb-3 text-center text-2xl font-extrabold">أوائل كل مرحلة</h2>
       <YearBoards myId={myId} />
       <h2 className="mb-3 text-center text-2xl font-extrabold">لوحة الشرف المجمعة</h2>
       <div className="mb-4 flex justify-center gap-2">
-        {([["week", "أوائل هذا الأسبوع"], ["last", "الأسبوع الماضي"], ["all", "الترتيب العام"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setMode(k)} className={`rounded-xl px-3 py-1.5 text-sm font-bold ${mode === k ? "bg-secondary text-secondary-foreground" : "bg-card"}`}>{l}</button>
+        {(
+          [
+            ["week", "أوائل هذا الأسبوع"],
+            ["last", "الأسبوع الماضي"],
+            ["all", "الترتيب العام"],
+          ] as const
+        ).map(([k, l]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setMode(k)}
+            className={`rounded-xl px-3 py-1.5 text-sm font-bold ${
+              mode === k ? "bg-secondary text-secondary-foreground" : "bg-muted"
+            }`}
+          >
+            {l}
+          </button>
         ))}
       </div>
-      {mode !== "all" && <p className="mb-4 text-center text-xs text-muted-foreground">الأسبوع من الأحد إلى السبت ويبدأ الترتيب من جديد كل أحد. المتساوون في النقاط يأخذون نفس المركز.</p>}
+      {mode !== "all" && (
+        <p className="mb-4 text-center text-xs text-muted-foreground">
+          الأسبوع من الأحد إلى السبت ويبدأ الترتيب من جديد كل أحد. المتساوون في النقاط يأخذون نفس المركز.
+        </p>
+      )}
       {!data?.length && <p className="text-center text-muted-foreground">لا توجد إنجازات بعد — كن الأول! 🚀</p>}
       <div className="mb-6 grid grid-cols-5 items-end gap-2 overflow-x-auto rounded-2xl bg-card p-3">
         {top.map((r, i) => (
           <div key={r.id} className="min-w-16 text-center">
             <div className="text-3xl md:text-5xl">{r.avatar}</div>
             <div className="name-shimmer truncate text-xs font-bold md:text-sm">{r.full_name}</div>
-            <div className={`pop mt-2 grid min-w-16 place-items-center rounded-t-lg md:rounded-t-2xl ${i === 0 ? "h-32 bg-primary text-primary-foreground" : i === 1 ? "h-24 bg-sky text-primary-foreground" : i === 2 ? "h-20 bg-secondary text-secondary-foreground" : i === 3 ? "h-16 bg-accent text-accent-foreground" : "h-12 bg-muted"}`}>
-              <div className="text-3xl">{medals[top[i].rank - 1] ?? top[i].rank}</div><div className="font-extrabold">{top[i].points}</div>
+            <div
+              className={`pop mt-2 grid min-w-16 place-items-center rounded-t-lg md:rounded-t-2xl ${
+                i === 0
+                  ? "h-32 bg-primary text-primary-foreground"
+                  : i === 1
+                    ? "h-24 bg-sky text-primary-foreground"
+                    : i === 2
+                      ? "h-20 bg-secondary text-secondary-foreground"
+                      : i === 3
+                        ? "h-16 bg-accent text-accent-foreground"
+                        : "h-12 bg-muted"
+              }`}
+            >
+              <div className="text-3xl">{medals[top[i].rank - 1] ?? top[i].rank}</div>
+              <div className="font-extrabold">{top[i].points}</div>
             </div>
           </div>
         ))}
       </div>
       <ol className="space-y-2">
-        {data?.map((r, i) => (
-          <li key={r.id} className={`flex items-center gap-3 rounded-2xl p-3 ${r.id === myId ? "bg-primary/20 ring-2 ring-primary" : "bg-card"}`}>
+        {data?.map((r) => (
+          <li
+            key={r.id}
+            className={`flex items-center gap-3 rounded-2xl p-3 ${
+              r.id === myId ? "bg-primary/20 ring-2 ring-primary" : "bg-card"
+            }`}
+          >
             <span className="w-8 text-center font-display text-xl font-extrabold">{medals[r.rank - 1] ?? r.rank}</span>
             <span className="text-2xl">{r.avatar}</span>
             <span className="name-shimmer flex-1 font-bold">{r.full_name}</span>
@@ -623,55 +977,130 @@ function ContactDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const p = me?.profile;
   const [f, setF] = useState({ full_name: "", academic_year: "", birth_date: "", phone: "", address: "" });
   const [loaded, setLoaded] = useState(false);
+
   useEffect(() => {
     if (!open || !p || loaded) return;
     setLoaded(true);
     supabase.rpc("my_contact").then(({ data }) => {
       const c = data?.[0];
-      setF({ full_name: p.full_name ?? "", academic_year: p.academic_year ?? "", birth_date: c?.birth_date ?? "", phone: c?.phone ?? "", address: c?.address ?? "" });
+      setF({
+        full_name: p.full_name ?? "",
+        academic_year: p.academic_year ?? "",
+        birth_date: c?.birth_date ?? "",
+        phone: c?.phone ?? "",
+        address: c?.address ?? "",
+      });
     });
   }, [open, p, loaded]);
+
   async function save() {
     const bad = validateContact(f) || (!f.full_name.trim() ? "الاسم مطلوب" : null);
     if (bad) return toast.error(bad);
-    const { error } = await supabase.rpc("update_my_contact", { _name: f.full_name, _academic_year: f.academic_year, _birth_date: (f.birth_date || null) as string, _phone: f.phone, _address: f.address });
+    const { error } = await supabase.rpc("update_my_contact", {
+      _name: f.full_name,
+      _academic_year: f.academic_year,
+      _birth_date: (f.birth_date || null) as string,
+      _phone: f.phone,
+      _address: f.address,
+    });
     if (error) return toast.error(error.message);
-    toast.success("تم حفظ بياناتك"); qc.invalidateQueries({ queryKey: ["me"] }); onOpenChange(false); setLoaded(false);
+    toast.success("تم حفظ بياناتك");
+    qc.invalidateQueries({ queryKey: ["me"] });
+    onOpenChange(false);
+    setLoaded(false);
   }
+
   return (
-    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setLoaded(false); }}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>بيانات التواصل</DialogTitle></DialogHeader>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        onOpenChange(o);
+        if (!o) setLoaded(false);
+      }}
+    >
+      <DialogContent dir="rtl">
+        <DialogHeader>
+          <DialogTitle>بيانات التواصل</DialogTitle>
+        </DialogHeader>
         <p className="text-xs text-muted-foreground">🔒 لا يرى هذه البيانات إلا أنت والخدام المشرفون.</p>
         <div className="space-y-3">
-          <div><Label>الاسم</Label><Input value={f.full_name} maxLength={80} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></div>
-          <div><Label>العام الدراسي</Label>
-            <select value={f.academic_year} onChange={(e) => setF({ ...f, academic_year: e.target.value })} className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm">
-              <option value="" className="bg-card">اختر</option>
-              {ACADEMIC_YEARS.map((y) => <option key={y} className="bg-card">{y}</option>)}
-            </select></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><Label>تاريخ الميلاد</Label><Input type="date" value={f.birth_date} onChange={(e) => setF({ ...f, birth_date: e.target.value })} /></div>
-            <div><Label>الموبايل</Label><Input dir="ltr" maxLength={11} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, "") })} /></div>
+          <div>
+            <Label>الاسم</Label>
+            <Input value={f.full_name} maxLength={80} onChange={(e) => setF({ ...f, full_name: e.target.value })} />
           </div>
-          <div><Label>العنوان</Label><Input maxLength={200} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></div>
+          <div>
+            <Label>العام الدراسي</Label>
+            <select
+              value={f.academic_year}
+              onChange={(e) => setF({ ...f, academic_year: e.target.value })}
+              className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm"
+            >
+              <option value="" className="bg-card">
+                اختر
+              </option>
+              {ACADEMIC_YEARS.map((y) => (
+                <option key={y} className="bg-card">
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>تاريخ الميلاد</Label>
+              <Input type="date" value={f.birth_date} onChange={(e) => setF({ ...f, birth_date: e.target.value })} />
+            </div>
+            <div>
+              <Label>الموبايل</Label>
+              <Input
+                dir="ltr"
+                maxLength={11}
+                value={f.phone}
+                onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, "") })}
+              />
+            </div>
+          </div>
+          <div>
+            <Label>العنوان</Label>
+            <Input maxLength={200} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
+          </div>
         </div>
-        <button onClick={save} className="pop rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground">حفظ</button>
+        <button type="button" onClick={save} className="pop rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground">
+          حفظ
+        </button>
       </DialogContent>
     </Dialog>
   );
 }
 
 function DeductionsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { data } = useQuery({ queryKey: ["deductions"], enabled: open, queryFn: async () => (await supabase.rpc("my_deductions")).data ?? [] });
+  const { data } = useQuery({
+    queryKey: ["deductions"],
+    enabled: open,
+    queryFn: async () => (await supabase.rpc("my_deductions")).data ?? [],
+  });
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>➖ الخصومات والاستبدالات</DialogTitle></DialogHeader>
-        <p className="text-xs text-muted-foreground">الخصومات تُطرح تلقائيًا من مجموع النقاط ورصيد الهدايا، واستبدال الهدايا يُطرح من الرصيد.</p>
+      <DialogContent dir="rtl">
+        <DialogHeader>
+          <DialogTitle>➖ الخصومات والاستبدالات</DialogTitle>
+        </DialogHeader>
+        <p className="text-xs text-muted-foreground">
+          الخصومات تُطرح تلقائيًا من مجموع النقاط ورصيد الهدايا، واستبدال الهدايا يُطرح من الرصيد.
+        </p>
         <div className="max-h-96 space-y-1 overflow-y-auto">
           {!data?.length && <p className="text-muted-foreground">لا توجد خصومات 🎉</p>}
-          {data?.map((d, i) => <div key={i} className="flex justify-between rounded-xl bg-muted p-2 text-sm"><span><b>{d.reason}</b><br /><span className="text-xs text-muted-foreground">{new Date(d.created_at).toLocaleDateString("ar-EG")}</span></span><b className="text-destructive">-{d.amount}</b></div>)}
+          {data?.map((d, i) => (
+            <div key={i} className="flex justify-between rounded-xl bg-muted p-2 text-sm">
+              <span>
+                <b>{d.reason}</b>
+                <br />
+                <span className="text-xs text-muted-foreground">{new Date(d.created_at).toLocaleDateString("ar-EG")}</span>
+              </span>
+              <b className="text-destructive">-{d.amount}</b>
+            </div>
+          ))}
         </div>
       </DialogContent>
     </Dialog>
@@ -679,28 +1108,64 @@ function DeductionsDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 }
 
 const YEAR_STYLE = ["from-primary/40", "from-sky/40", "from-accent/40"];
-const BAR_STYLE = ["h-28 bg-primary text-primary-foreground", "h-24 bg-sky text-primary-foreground", "h-20 bg-secondary text-secondary-foreground", "h-16 bg-accent text-accent-foreground", "h-12 bg-muted"];
+const BAR_STYLE = [
+  "h-28 bg-primary text-primary-foreground",
+  "h-24 bg-sky text-primary-foreground",
+  "h-20 bg-secondary text-secondary-foreground",
+  "h-16 bg-accent text-accent-foreground",
+  "h-12 bg-muted",
+];
+
 function YearBoards({ myId }: { myId: string }) {
-  const { data } = useQuery({ queryKey: ["leaderboard-years"], queryFn: async () => (await supabase.rpc("leaderboard_years")).data ?? [] });
+  const { data } = useQuery({
+    queryKey: ["leaderboard-years"],
+    queryFn: async () => (await supabase.rpc("leaderboard_years")).data ?? [],
+  });
   const medals = ["🥇", "🥈", "🥉"];
+
   return (
     <div className="mb-6 grid gap-4 md:grid-cols-3">
       {ACADEMIC_YEARS.map((y, yi) => {
         const rows = (data ?? []).filter((r) => r.academic_year === y).slice(0, 10);
         return (
-          <section key={y} className={`pop float-in overflow-hidden rounded-3xl border-2 border-border bg-gradient-to-b ${YEAR_STYLE[yi]} to-card p-4`} style={{ animationDelay: `${yi * 0.1}s` }}>
+          <section
+            key={y}
+            className={`pop float-in overflow-hidden rounded-3xl border-2 border-border bg-gradient-to-b ${YEAR_STYLE[yi]} to-card p-4`}
+            style={{ animationDelay: `${yi * 0.1}s` }}
+          >
             <h3 className="mb-3 text-center text-xl font-extrabold">🏆 {y}</h3>
             {!rows.length && <p className="text-center text-sm text-muted-foreground">لا يوجد أبطال بعد</p>}
-            <div className="mb-3 grid h-40 grid-cols-5 items-end gap-1 rounded-xl bg-card/60 p-2">{rows.slice(0, 5).map((r, i) => (
-              <div key={r.id} className="min-w-0 text-center"><div className="name-shimmer truncate text-[10px] font-bold">{r.full_name}</div><div className={`mt-1 grid place-items-center rounded-t-md text-xs font-extrabold ${BAR_STYLE[i]}`}>{i + 1}<br />{r.points}</div></div>
-            ))}</div>
-            <ol className="space-y-1.5">{rows.map((r, i) => (
-              <li key={r.id} className={`flex items-center gap-2 rounded-xl p-2 ${r.id === myId ? "bg-primary/30 ring-2 ring-primary" : "bg-card/70"}`}>
-                <span className="w-7 text-center font-extrabold">{medals[i] ?? i + 1}</span>
-                {r.photo_url ? <img src={r.photo_url} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="text-xl">{r.avatar}</span>}
-                <span className="name-shimmer flex-1 truncate text-sm font-bold">{r.full_name}</span>
-                <b className="text-primary">{r.points}</b>
-              </li>))}</ol>
+            <div className="mb-3 grid h-40 grid-cols-5 items-end gap-1 rounded-xl bg-card/60 p-2">
+              {rows.slice(0, 5).map((r, i) => (
+                <div key={r.id} className="min-w-0 text-center">
+                  <div className="name-shimmer truncate text-[10px] font-bold">{r.full_name}</div>
+                  <div className={`mt-1 grid place-items-center rounded-t-md text-xs font-extrabold ${BAR_STYLE[i]}`}>
+                    {i + 1}
+                    <br />
+                    {r.points}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <ol className="space-y-1.5">
+              {rows.map((r, i) => (
+                <li
+                  key={r.id}
+                  className={`flex items-center gap-2 rounded-xl p-2 ${
+                    r.id === myId ? "bg-primary/30 ring-2 ring-primary" : "bg-card/70"
+                  }`}
+                >
+                  <span className="w-7 text-center font-extrabold">{medals[i] ?? i + 1}</span>
+                  {r.photo_url ? (
+                    <img src={r.photo_url} alt="" className="h-7 w-7 rounded-full object-cover" />
+                  ) : (
+                    <span className="text-xl">{r.avatar}</span>
+                  )}
+                  <span className="name-shimmer flex-1 truncate text-sm font-bold">{r.full_name}</span>
+                  <b className="text-primary">{r.points}</b>
+                </li>
+              ))}
+            </ol>
           </section>
         );
       })}
