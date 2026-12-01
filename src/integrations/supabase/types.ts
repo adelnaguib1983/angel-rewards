@@ -604,6 +604,7 @@ export type Database = {
           created_by: string
           id: string
           image_url: string | null
+          is_closed: boolean | null
           opens_at: string | null
           published: boolean
           status: string
@@ -615,6 +616,7 @@ export type Database = {
           created_by: string
           id?: string
           image_url?: string | null
+          is_closed?: boolean | null
           opens_at?: string | null
           published?: boolean
           status?: string
@@ -626,6 +628,7 @@ export type Database = {
           created_by?: string
           id?: string
           image_url?: string | null
+          is_closed?: boolean | null
           opens_at?: string | null
           published?: boolean
           status?: string
@@ -724,10 +727,49 @@ export type Database = {
         }
         Relationships: []
       }
+      servant_mentees: {
+        Row: {
+          created_at: string | null
+          id: string
+          mentee_id: string
+          servant_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          mentee_id: string
+          servant_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          mentee_id?: string
+          servant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "servant_mentees_mentee_id_fkey"
+            columns: ["mentee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "servant_mentees_servant_id_fkey"
+            columns: ["servant_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       servant_preparations: {
         Row: {
           audio_url: string | null
           created_at: string
+          feedback: string | null
+          feedback_audio_url: string | null
+          feedback_by: string | null
           id: string
           images: string[]
           notes: string
@@ -739,6 +781,9 @@ export type Database = {
         Insert: {
           audio_url?: string | null
           created_at?: string
+          feedback?: string | null
+          feedback_audio_url?: string | null
+          feedback_by?: string | null
           id?: string
           images?: string[]
           notes?: string
@@ -750,6 +795,9 @@ export type Database = {
         Update: {
           audio_url?: string | null
           created_at?: string
+          feedback?: string | null
+          feedback_audio_url?: string | null
+          feedback_by?: string | null
           id?: string
           images?: string[]
           notes?: string
@@ -757,6 +805,96 @@ export type Database = {
           user_id?: string
           video_url?: string | null
           week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "servant_preparations_feedback_by_fkey"
+            columns: ["feedback_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_month_items: {
+        Row: {
+          assigned_servant_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string
+          slot_key: string
+          title: string
+          week_id: string
+        }
+        Insert: {
+          assigned_servant_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string
+          slot_key: string
+          title: string
+          week_id: string
+        }
+        Update: {
+          assigned_servant_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string
+          slot_key?: string
+          title?: string
+          week_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_month_items_assigned_servant_id_fkey"
+            columns: ["assigned_servant_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_month_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_month_items_week_id_fkey"
+            columns: ["week_id"]
+            isOneToOne: false
+            referencedRelation: "service_month_weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_month_weeks: {
+        Row: {
+          created_at: string
+          id: string
+          program_month: number
+          program_year: number
+          service_date: string
+          week_no: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          program_month: number
+          program_year: number
+          service_date: string
+          week_no: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          program_month?: number
+          program_year?: number
+          service_date?: string
+          week_no?: number
         }
         Relationships: []
       }
@@ -786,6 +924,50 @@ export type Database = {
           start_date?: string
         }
         Relationships: []
+      }
+      spiritual_daily_logs: {
+        Row: {
+          activity_type: string
+          created_at: string
+          day: number
+          id: string
+          month: number
+          notes: string | null
+          points: number
+          user_id: string
+          year: number
+        }
+        Insert: {
+          activity_type: string
+          created_at?: string
+          day: number
+          id?: string
+          month: number
+          notes?: string | null
+          points?: number
+          user_id: string
+          year: number
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string
+          day?: number
+          id?: string
+          month?: number
+          notes?: string | null
+          points?: number
+          user_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spiritual_daily_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       suggestions: {
         Row: {
@@ -903,6 +1085,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_service_month_item: {
+        Args: { _month: number; _title: string; _week: number; _year: number }
+        Returns: string
+      }
       admin_absence: {
         Args: { _offset?: number }
         Returns: {
@@ -1035,6 +1221,10 @@ export type Database = {
         Args: { _choice: number; _question: string }
         Returns: Json
       }
+      archive_and_promote_service_year: {
+        Args: { _end_date: string; _new_year_name: string; _start_date: string }
+        Returns: undefined
+      }
       balance_of: { Args: { _uid: string }; Returns: number }
       birthdays: {
         Args: { _month: number }
@@ -1048,7 +1238,15 @@ export type Database = {
         }[]
       }
       can_view_contacts: { Args: { _uid: string }; Returns: boolean }
+      claim_service_month_item: {
+        Args: { _item_id: string; _servant_id: string }
+        Returns: undefined
+      }
       complete_reading: { Args: { _reading: string }; Returns: number }
+      ensure_service_month: {
+        Args: { _month: number; _year: number }
+        Returns: undefined
+      }
       get_attendance_stats: {
         Args: { _academic_year?: string; _date: string }
         Returns: Json
@@ -1244,6 +1442,19 @@ export type Database = {
           video_url: string
         }[]
       }
+      service_month_data: {
+        Args: { _month: number; _year: number }
+        Returns: {
+          assigned_servant_id: string
+          item_id: string
+          notes: string
+          servant_name: string
+          service_date: string
+          slot_key: string
+          title: string
+          week_no: number
+        }[]
+      }
       signup_counts: {
         Args: never
         Returns: {
@@ -1251,6 +1462,7 @@ export type Database = {
           n: number
         }[]
       }
+      spin_wheel_reward: { Args: { _points?: number }; Returns: number }
       staff_add_member: {
         Args: {
           _address: string
@@ -1297,6 +1509,10 @@ export type Database = {
       update_my_photo: { Args: { _photo: string }; Returns: undefined }
       update_my_profile: {
         Args: { _avatar: string; _class: string; _name: string }
+        Returns: undefined
+      }
+      update_quiz_schedule: {
+        Args: { _closes_at: string; _opens_at: string; _quiz: string }
         Returns: undefined
       }
       view_contact: {
