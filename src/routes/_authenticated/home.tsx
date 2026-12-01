@@ -276,43 +276,99 @@ function Tracker({ userId }: { userId: string }) {
   const sel = "w-full rounded-xl border-2 border-border bg-background px-3 py-2";
 
   return (
-    <section>
+    <section dir="rtl">
       {burst !== null && <Burst pts={burst} />}
       <div className="mb-4 flex items-center justify-between">
         <button onClick={() => shift(-1)} className="rounded-xl bg-card px-4 py-2 font-bold hover:bg-muted">→</button>
         <h2 className="text-2xl font-extrabold">{MONTHS[ym.m - 1]} {ym.y}</h2>
         <button onClick={() => shift(1)} className="rounded-xl bg-card px-4 py-2 font-bold hover:bg-muted">←</button>
       </div>
-      <div className="mb-5 rounded-3xl border-2 border-border bg-card p-4">
-        <div className="mb-2 flex justify-between text-sm font-bold"><span>إنجاز الشهر</span><span>{done}/{total} · {pct}%</span></div>
-        <Progress value={pct} className="h-3 transition-all" />
-        <p className="mt-2 text-center font-extrabold text-primary">{cheer || (pct >= 100 ? "أكملت كل الأنشطة! 👑" : "كل نشاط يقرّبك من الهدية الجاية 🎁")}</p>
 
-      </div>
-      <DailySpiritualTracker userId={userId} year={ym.y} month={ym.m} />
+      {/* شبكة/صف مستقل: عمود للمحتوى الرئيسي وعمود جانبي مستقل بدون تراكب */}
+      <div className="flex items-start gap-2.5 sm:gap-4">
+        <div className="min-w-0 flex-1 space-y-5">
+          <div className="rounded-3xl border-2 border-border bg-card p-4">
+            <div className="mb-2 flex justify-between text-sm font-bold">
+              <span>إنجاز الشهر</span>
+              <span>{done}/{total} · {pct}%</span>
+            </div>
+            <Progress value={pct} className="h-3 transition-all" />
+            <p className="mt-2 text-center font-extrabold text-primary">
+              {cheer || (pct >= 100 ? "أكملت كل الأنشطة! 👑" : "كل نشاط يقرّبك من الهدية الجاية 🎁")}
+            </p>
+          </div>
 
-      {/* شريط الأيقونات الجانبي يمين الشاشة يبدأ أسفل الجرس */}
-      <div className="fixed right-3 top-24 z-40 flex flex-col gap-2 rounded-2xl bg-card/90 p-1.5 shadow-xl backdrop-blur-md border border-border">
-        {[
-          { id: "mass", icon: "⛪", label: "حضور القداس", bg: "bg-blue-500 hover:bg-blue-600" },
-          { id: "service", icon: "🏫", label: "مدارس الأحد", bg: "bg-emerald-500 hover:bg-emerald-600" },
-          { id: "prayer", icon: "🙏", label: "الصلاة اليومية", bg: "bg-amber-500 hover:bg-amber-600" },
-          { id: "daily_bible", icon: "📖", label: "قراءة الإنجيل اليومية", bg: "bg-purple-500 hover:bg-purple-600" },
-          { id: "communion", icon: "🍞", label: "التناول", bg: "bg-rose-500 hover:bg-rose-600" },
-          { id: "confession", icon: "🕊️", label: "الاعتراف", bg: "bg-cyan-500 hover:bg-cyan-600" },
-          { id: "giving", icon: "🎁", label: "العطاء", bg: "bg-teal-500 hover:bg-teal-600" },
-          { id: "streaks", icon: "🔥", label: "أسابيع متتالية", bg: "bg-orange-500 hover:bg-orange-600" },
-        ].map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            title={item.label}
-            onClick={() => setActiveActivity(item.id)}
-            className={`h-10 w-10 min-w-10 rounded-xl text-lg flex items-center justify-center text-white shadow-md transition-all duration-200 hover:scale-110 active:scale-95 ${item.bg}`}
-          >
-            {item.icon}
-          </button>
-        ))}
+          <DailySpiritualTracker userId={userId} year={ym.y} month={ym.m} />
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {settings?.map((s, i) => (
+              <div key={s.key} className="float-in overflow-hidden rounded-3xl border-2 border-border bg-card shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+                <div className={`flex items-center gap-3 bg-gradient-to-l ${GRADS[i % 4]} p-4 text-primary-foreground`}>
+                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-background/25 text-3xl shadow-inner">{s.emoji}</div>
+                  <div className="min-w-0 flex-1 font-extrabold">{s.label}</div>
+                  <span className="shrink-0 rounded-full bg-background/90 px-3 py-1 text-sm font-extrabold text-foreground">+{s.points} ⭐</span>
+                </div>
+                <div className="grid grid-cols-4 gap-2 p-3">
+                  {periods.map(({ w, from }) => {
+                    const log = logs?.find((l) => l.activity === s.key && l.week === w);
+                    const ok = log?.status === "approved";
+                    const current = isCurMonth && curPeriod.w === w;
+                    return (
+                      <button
+                        key={w}
+                        title={log?.verse ?? log?.admin_note ?? ""}
+                        disabled={!current}
+                        onClick={() => {
+                          if (log) { if (confirm("إلغاء هذا التسجيل؟")) remove.mutate(log.id); return; }
+                          if (s.key === "bible") { setBv({ t: "NT", book: NT_BOOK_NAMES[0], ch: "", vs: "", text: "" }); setVerseFor({ week: w }); return; }
+                          add.mutate({ activity: s.key, week: w });
+                        }}
+                        className={`flex flex-col items-center justify-center rounded-2xl py-2 text-xs font-bold transition active:scale-90 ${ok ? `bg-gradient-to-b ${GRADS[i % 4]} text-primary-foreground` : log ? "bg-destructive/20" : current ? "animate-pulse border-2 border-primary bg-primary/10 text-primary hover:scale-105" : "bg-muted text-muted-foreground opacity-70"}`}
+                      >
+                        <span className="text-lg">{ok ? "✓" : log ? "✗" : current ? "✍️" : "🔒"}</span>
+                        <span>{current && !log ? "سجّل الآن" : `أسبوع ${w}`}</span>
+                        <span className="text-[9px] opacity-70">جمعة {from.slice(8)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-3 text-center text-xs text-muted-foreground">🔒 يمكنك التسجيل أو الإلغاء في الأسبوع الحالي فقط.</p>
+          <Verses logs={logs ?? []} />
+        </div>
+
+        {/* عمود جانبي مستقل وكل أيقونة تحتها اسمها */}
+        <aside
+          aria-label="اختصارات الأنشطة"
+          className="sticky top-20 z-20 flex w-20 shrink-0 flex-col gap-2 rounded-2xl border border-border bg-card/95 p-1.5 shadow-md sm:w-24 sm:p-2"
+        >
+          {[
+            { id: "mass", icon: "⛪", label: "القداس", bg: "bg-blue-500 hover:bg-blue-600" },
+            { id: "service", icon: "🏫", label: "مدارس الأحد", bg: "bg-emerald-500 hover:bg-emerald-600" },
+            { id: "prayer", icon: "🙏", label: "الصلاة", bg: "bg-amber-500 hover:bg-amber-600" },
+            { id: "daily_bible", icon: "📖", label: "الإنجيل", bg: "bg-purple-500 hover:bg-purple-600" },
+            { id: "communion", icon: "🍞", label: "التناول", bg: "bg-rose-500 hover:bg-rose-600" },
+            { id: "confession", icon: "🕊️", label: "الاعتراف", bg: "bg-cyan-500 hover:bg-cyan-600" },
+            { id: "giving", icon: "🎁", label: "العطاء", bg: "bg-teal-500 hover:bg-teal-600" },
+            { id: "streaks", icon: "🔥", label: "المتتالية", bg: "bg-orange-500 hover:bg-orange-600" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              title={item.label}
+              onClick={() => setActiveActivity(item.id)}
+              className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-white shadow-sm transition-all duration-200 hover:brightness-105 active:scale-95 ${item.bg}`}
+            >
+              <span className="text-lg leading-none sm:text-xl">{item.icon}</span>
+              <span className="w-full truncate text-center text-[10px] font-extrabold leading-tight sm:text-[11px]">
+                {item.label}
+              </span>
+            </button>
+          ))}
+        </aside>
       </div>
 
       {/* نافذة عرض النشاط عند الضغط على أيقونته */}
@@ -364,39 +420,6 @@ function Tracker({ userId }: { userId: string }) {
         </DialogContent>
       </Dialog>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {settings?.map((s, i) => (
-          <div key={s.key} className="float-in overflow-hidden rounded-3xl border-2 border-border bg-card shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-            <div className={`flex items-center gap-3 bg-gradient-to-l ${GRADS[i % 4]} p-4 text-primary-foreground`}>
-              <div className="grid h-14 w-14 place-items-center rounded-2xl bg-background/25 text-3xl shadow-inner">{s.emoji}</div>
-              <div className="flex-1 font-extrabold">{s.label}</div>
-              <span className="rounded-full bg-background/90 px-3 py-1 text-sm font-extrabold text-foreground">+{s.points} ⭐</span>
-            </div>
-            <div className="grid grid-cols-4 gap-2 p-3">
-              {periods.map(({ w, from }) => {
-                const log = logs?.find((l) => l.activity === s.key && l.week === w);
-                const ok = log?.status === "approved";
-                const current = isCurMonth && curPeriod.w === w;
-                return (
-                  <button key={w} title={log?.verse ?? log?.admin_note ?? ""} disabled={!current}
-                    onClick={() => {
-                      if (log) { if (confirm("إلغاء هذا التسجيل؟")) remove.mutate(log.id); return; }
-                      if (s.key === "bible") { setBv({ t: "NT", book: NT_BOOK_NAMES[0], ch: "", vs: "", text: "" }); setVerseFor({ week: w }); return; }
-                      add.mutate({ activity: s.key, week: w });
-                    }}
-                    className={`flex flex-col items-center justify-center rounded-2xl py-2 text-xs font-bold transition active:scale-90 ${ok ? `bg-gradient-to-b ${GRADS[i % 4]} text-primary-foreground` : log ? "bg-destructive/20" : current ? "animate-pulse border-2 border-primary bg-primary/10 text-primary hover:scale-105" : "bg-muted text-muted-foreground opacity-70"}`}>
-                    <span className="text-lg">{ok ? "✓" : log ? "✗" : current ? "✍️" : "🔒"}</span>
-                    <span>{current && !log ? "سجّل الآن" : `أسبوع ${w}`}</span>
-                    <span className="text-[9px] opacity-70">جمعة {from.slice(8)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-      <p className="mt-3 text-center text-xs text-muted-foreground">🔒 يمكنك التسجيل أو الإلغاء في الأسبوع الحالي فقط.</p>
-      <Verses logs={logs ?? []} />
       <Dialog open={!!verseFor} onOpenChange={(o) => !o && setVerseFor(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>📖 قراءة وحفظ الكتاب المقدس</DialogTitle></DialogHeader>
