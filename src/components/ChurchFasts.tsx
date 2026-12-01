@@ -179,6 +179,12 @@ export function ChurchFasts({ userId }: ChurchFastsProps) {
     setRegisteredIds((prev) => ({ ...prev, [fast.id]: true }));
     alert(`تم تسجيل صيامك في ${fast.name} وإضافة ${calculatedPoints} نقطة.`);
   };
+  const { error } = await supabase.rpc("register_church_fast", {
+  _fast_id: fast.id,
+  _fast_name: fast.name,
+  _points: calculatedPoints,
+  _day_of_fast: currentDay,
+});
 
   const now = new Date();
   const activeFasts = CHURCH_FASTS.filter((fast) => isFastInSeason(fast, now));
