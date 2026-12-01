@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/home")({
 
 const TABS = [
   ["track", "🗓️", "إنجازاتي"], ["read", "📖", "قراءات يومية"], ["wheel", "🎡", "عجلة الحظ"], ["fasts", "🐟", "أصوام الكنيسة"],
- ["coach", "✨", "مرشدي"], ["badges", "🏅", "الأوسمة"], ["shop", "🎁", "الهدايا"], ["board", "🏆", "الشرف"], ["quiz", "🧠", "المسابقة"], ["bday", "🎂", "أعياد الميلاد"], ["suggest", "💡", "اقتراحات"],
+ ["coach", "✨", "مرشدي"], ["badges", "🏅", "الأوسمة"], ["shop", "🎁", "الهدايا"], ["board", "🏆", "الشرف"], ["quiz", "🧠", "المسابقة"], ["bday", "🎂", "أعياد الميلاد"],
 ] as const;
 
 function Home() {
@@ -107,7 +107,7 @@ const isServantPreview = p?.account_type === "servant";
             </button>
           ))}
         </nav>
-        {tab === "track" && <><StreakCard /><Tracker userId={me.user.id} /></>}
+       {tab === "track" && <Tracker userId={me.user.id} />}
         {tab === "read" && <DailyReadings />}
         {tab === "bday" && <Birthdays />}
         {tab === "suggest" && <SuggestionForm />}
@@ -278,15 +278,47 @@ function Tracker({ userId }: { userId: string }) {
   return (
     <section dir="rtl">
       {burst !== null && <Burst pts={burst} />}
-      <div className="mb-4 flex items-center justify-between">
-        <button onClick={() => shift(-1)} className="rounded-xl bg-card px-4 py-2 font-bold hover:bg-muted">→</button>
-        <h2 className="text-2xl font-extrabold">{MONTHS[ym.m - 1]} {ym.y}</h2>
-        <button onClick={() => shift(1)} className="rounded-xl bg-card px-4 py-2 font-bold hover:bg-muted">←</button>
-      </div>
 
-      {/* شبكة/صف مستقل: عمود للمحتوى الرئيسي وعمود جانبي مستقل بدون تراكب */}
+      {/* صف مستقل: الشريط الجانبي أولًا على اليمين من أول القسم، يليه المحتوى الرئيسي بدون تراكب */}
       <div className="flex items-start gap-2.5 sm:gap-4">
+        {/* عمود جانبي مستقل على اليمين وكل أيقونة تحتها اسمها */}
+        <aside
+          aria-label="اختصارات الأنشطة والاقتراحات"
+          className="sticky top-20 z-20 flex w-20 shrink-0 flex-col gap-2 rounded-2xl border border-border bg-card/95 p-1.5 shadow-md sm:w-24 sm:p-2"
+        >
+          {[
+            { id: "mass", icon: "⛪", label: "القداس", bg: "bg-blue-500 hover:bg-blue-600" },
+            { id: "service", icon: "🏫", label: "مدارس الأحد", bg: "bg-emerald-500 hover:bg-emerald-600" },
+            { id: "prayer", icon: "🙏", label: "الصلاة", bg: "bg-amber-500 hover:bg-amber-600" },
+            { id: "daily_bible", icon: "📖", label: "الإنجيل", bg: "bg-purple-500 hover:bg-purple-600" },
+            { id: "communion", icon: "🍞", label: "التناول", bg: "bg-rose-500 hover:bg-rose-600" },
+            { id: "confession", icon: "🕊️", label: "الاعتراف", bg: "bg-cyan-500 hover:bg-cyan-600" },
+            { id: "giving", icon: "🎁", label: "العطاء", bg: "bg-teal-500 hover:bg-teal-600" },
+            { id: "suggest", icon: "💡", label: "اقتراحات", bg: "bg-indigo-500 hover:bg-indigo-600" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              title={item.label}
+              onClick={() => setActiveActivity(item.id)}
+              className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-white shadow-sm transition-all duration-200 hover:brightness-105 active:scale-95 ${item.bg}`}
+            >
+              <span className="text-lg leading-none sm:text-xl">{item.icon}</span>
+              <span className="w-full truncate text-center text-[10px] font-extrabold leading-tight sm:text-[11px]">
+                {item.label}
+              </span>
+            </button>
+          ))}
+        </aside>
+
+        {/* العمود الرئيسي للمحتوى والكروت */}
         <div className="min-w-0 flex-1 space-y-5">
+          <div className="flex items-center justify-between">
+            <button onClick={() => shift(-1)} className="rounded-xl bg-card px-4 py-2 font-bold hover:bg-muted">→</button>
+            <h2 className="text-2xl font-extrabold">{MONTHS[ym.m - 1]} {ym.y}</h2>
+            <button onClick={() => shift(1)} className="rounded-xl bg-card px-4 py-2 font-bold hover:bg-muted">←</button>
+          </div>
+
           <div className="rounded-3xl border-2 border-border bg-card p-4">
             <div className="mb-2 flex justify-between text-sm font-bold">
               <span>إنجاز الشهر</span>
@@ -297,8 +329,6 @@ function Tracker({ userId }: { userId: string }) {
               {cheer || (pct >= 100 ? "أكملت كل الأنشطة! 👑" : "كل نشاط يقرّبك من الهدية الجاية 🎁")}
             </p>
           </div>
-
-          <DailySpiritualTracker userId={userId} year={ym.y} month={ym.m} />
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {settings?.map((s, i) => (
@@ -339,46 +369,16 @@ function Tracker({ userId }: { userId: string }) {
           <p className="mt-3 text-center text-xs text-muted-foreground">🔒 يمكنك التسجيل أو الإلغاء في الأسبوع الحالي فقط.</p>
           <Verses logs={logs ?? []} />
         </div>
-
-        {/* عمود جانبي مستقل وكل أيقونة تحتها اسمها */}
-        <aside
-          aria-label="اختصارات الأنشطة"
-          className="sticky top-20 z-20 flex w-20 shrink-0 flex-col gap-2 rounded-2xl border border-border bg-card/95 p-1.5 shadow-md sm:w-24 sm:p-2"
-        >
-          {[
-            { id: "mass", icon: "⛪", label: "القداس", bg: "bg-blue-500 hover:bg-blue-600" },
-            { id: "service", icon: "🏫", label: "مدارس الأحد", bg: "bg-emerald-500 hover:bg-emerald-600" },
-            { id: "prayer", icon: "🙏", label: "الصلاة", bg: "bg-amber-500 hover:bg-amber-600" },
-            { id: "daily_bible", icon: "📖", label: "الإنجيل", bg: "bg-purple-500 hover:bg-purple-600" },
-            { id: "communion", icon: "🍞", label: "التناول", bg: "bg-rose-500 hover:bg-rose-600" },
-            { id: "confession", icon: "🕊️", label: "الاعتراف", bg: "bg-cyan-500 hover:bg-cyan-600" },
-            { id: "giving", icon: "🎁", label: "العطاء", bg: "bg-teal-500 hover:bg-teal-600" },
-            { id: "streaks", icon: "🔥", label: "المتتالية", bg: "bg-orange-500 hover:bg-orange-600" },
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              title={item.label}
-              onClick={() => setActiveActivity(item.id)}
-              className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-white shadow-sm transition-all duration-200 hover:brightness-105 active:scale-95 ${item.bg}`}
-            >
-              <span className="text-lg leading-none sm:text-xl">{item.icon}</span>
-              <span className="w-full truncate text-center text-[10px] font-extrabold leading-tight sm:text-[11px]">
-                {item.label}
-              </span>
-            </button>
-          ))}
-        </aside>
       </div>
 
-      {/* نافذة عرض النشاط عند الضغط على أيقونته */}
+      {/* نافذة عرض النشاط أو الاقتراحات عند الضغط على أيقونته */}
       <Dialog open={!!activeActivity} onOpenChange={(open) => !open && setActiveActivity(null)}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
           <DialogHeader>
             <DialogTitle className="text-xl font-black">
               {activeActivity === "prayer" && "🙏 نشاط الصلاة اليومية"}
               {activeActivity === "daily_bible" && "📖 قراءة الكتاب المقدس اليومية"}
-              {activeActivity === "streaks" && "🔥 الحضور والأسابيع المتتالية"}
+              {activeActivity === "suggest" && "💡 اقتراحات"}
               {settings?.find((s) => s.key === activeActivity)?.label}
             </DialogTitle>
           </DialogHeader>
@@ -386,7 +386,7 @@ function Tracker({ userId }: { userId: string }) {
             {(activeActivity === "prayer" || activeActivity === "daily_bible") && (
               <DailySpiritualTracker userId={userId} year={ym.y} month={ym.m} />
             )}
-            {activeActivity === "streaks" && <StreakCard />}
+            {activeActivity === "suggest" && <SuggestionForm />}
             {settings?.filter((s) => s.key === activeActivity && s.key !== "bible").map((s) => (
               <div key={s.key} className="space-y-4">
                 <div className="flex items-center justify-between p-3 rounded-2xl bg-muted">
