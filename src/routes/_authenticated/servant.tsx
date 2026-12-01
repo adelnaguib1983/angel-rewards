@@ -43,13 +43,27 @@ export const Route = createFileRoute("/_authenticated/servant")({
     meta: [
       { title: "مرحلة الخدام | أبطال الملاك" },
       { name: "description", content: "تحضير الخادم الأسبوعي، الحضور والغياب الأسبوعي، وافتقاد المخدومين." },
-
     ],
   }),
   component: ServantPage,
 });
 
 const card = "pop float-in rounded-3xl border-2 border-border bg-card p-5";
+
+const SERVANT_TABS = [
+  ["prep", "📘", "تحضير الخادم"],
+  ["attendance", "📋", "الحضور والغياب"],
+  ["suggest", "💡", "الاقتراحات"],
+  ["fasts", "🐟", "أصوام الكنيسة"],
+  ["ai_quiz", "🤖", "توليد مسابقات"],
+  ["preparch", "📚", "أرشيف التحضير"],
+  ["monthly", "🗓️", "برنامج الشهر"],
+  ["mentees", "👥", "مخدوميني"],
+  ["spiritual", "🙏", "حياتي الروحية"],
+  ["visitarch", "🗂️", "أرشيف الافتقاد"],
+  ["read", "📖", "قراءات يومية"],
+  ["bday", "🎂", "أعياد الميلاد"],
+] as const;
 
 export interface AbsentPerson {
   id: string;
@@ -69,21 +83,92 @@ function formatWhatsAppLink(phone?: string | null) {
   return `https://wa.me/${intl}`;
 }
 
-
 function ServantPage() {
   const { data: me, isLoading } = useMe();
-  const [tab, setTab] = useState<string>("prep");
-  
+  const [activeTab, setActiveTab] = useState<string | null>(null);
+
+  const currentTabMeta = useMemo(
+    () => SERVANT_TABS.find(([key]) => key === activeTab) ?? null,
+    [activeTab]
+  );
+
+  // منع تمرير الصفحة الخلفية وإغلاق التبويب بزر Escape
+  useEffect(() => {
+    if (!activeTab) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveTab(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeTab]);
+
   if (isLoading || !me) return <div className="p-10 text-center font-bold">جاري التحميل...</div>;
-  
+
   const p = me.profile;
   const allowed = me.isAdmin || (p?.account_type === "servant" && p?.status === "approved");
-  
+
+  const renderTabContent = (tabKey: string) => {
+    switch (tabKey) {
+      case "prep":
+        return <Prep userId={me.user.id} />;
+      case "attendance":
+        return <DailyAttendanceSection />;
+      case "fasts":
+        return <ChurchFasts userId={me.user.id} />;
+      case "suggest":
+        return <ServantSuggestionsTab userId={me.user.id} />;
+      case "ai_quiz":
+        return <AiQuizGeneratorSection />;
+      case "read":
+        return (
+          <div className="space-y-6">
+            <DailyReadings />
+            <ReadingPlanner />
+          </div>
+        );
+      case "mentees":
+        return <MyMentees userId={me.user.id} isAdmin={me.isAdmin} />;
+      case "spiritual":
+        return <ServantSpiritualLife userId={me.user.id} />;
+      case "preparch":
+        return <PrepArchive userId={me.user.id} />;
+      case "visitarch":
+        return <VisitArchive />;
+      case "monthly":
+        return <MonthlyProgram userId={me.user.id} isAdmin={me.isAdmin} />;
+      case "bday":
+        return (
+          <div className={`${card} space-y-4 text-center`}>
+            <div className="text-5xl">🎂</div>
+            <h3 className="text-xl font-extrabold">أعياد الميلاد</h3>
+            <p className="text-sm text-muted-foreground">
+              استعرض مناسبات أعياد الميلاد للخدام والمخدومين وابعث التهنئة بسهولة.
+            </p>
+            <div className="flex justify-center pt-2">
+              <BirthdaysButton />
+            </div>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="stage-servant pb-16">
       <AppHeader stage="servant" isAdmin={me.isAdmin} name={p?.full_name} avatar={p?.avatar} photo={p?.photo_url}>
-  <NotificationsBell onOpen={openAnnouncement} />
-</AppHeader>
+        <NotificationsBell onOpen={openAnnouncement} />
+      </AppHeader>
 
       <main className="mx-auto max-w-5xl px-4">
         {!allowed ? (
@@ -99,7 +184,7 @@ function ServantPage() {
           <>
             <div className="rounded-3xl bg-gradient-to-l from-sky/40 via-card to-card p-5 pop float-in">
               <div className="text-sm font-bold text-sky">أهلا يا خادم 🙏</div>
-         
+
               <h1 className="text-3xl font-extrabold">{p?.full_name}</h1>
               <p className="text-sm text-muted-foreground">متابعة التحضير، الحضور والغياب الأسبوعي، الافتقاد، والتوجيهات المشتركة.</p>
             </div>
@@ -110,32 +195,18 @@ function ServantPage() {
               className="mt-4 rounded-3xl border-2 border-border bg-card/90 p-3 shadow-sm pop float-in"
             >
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-                {(
-                  [
-                    ["prep", "📘", "تحضير الخادم"],
-                    ["attendance", "📋", "الحضور والغياب"],
-                    ["suggest", "💡", "الاقتراحات"],
-                    ["fasts", "🐟", "أصوام الكنيسة"],
-                    ["ai_quiz", "🤖", "توليد مسابقات"],
-                    ["preparch", "📚", "أرشيف التحضير"],
-                    ["monthly", "🗓️", "برنامج الشهر"],
-                    ["mentees", "👥", "مخدوميني"],
-                    ["spiritual", "🙏", "حياتي الروحية"],
-                    ["visitarch", "🗂️", "أرشيف الافتقاد"],
-                    ["read", "📖", "قراءات يومية"],
-                    ["bday", "🎂", "أعياد الميلاد"],
-                  ] as const
-                ).map(([k, icon, label]) => {
+                {SERVANT_TABS.map(([k, icon, label]) => {
                   const isLongLabel = label.length >= 12;
+                  const isSelected = activeTab === k;
                   return (
                     <button
                       key={k}
                       type="button"
-                      onClick={() => setTab(k)}
+                      onClick={() => setActiveTab(k)}
                       className={`group flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-center transition ${
                         isLongLabel ? "sm:col-span-2 md:col-span-2" : "col-span-1"
                       } ${
-                        tab === k
+                        isSelected
                           ? "border-sky bg-sky text-primary-foreground shadow-md pop"
                           : "border-border bg-background text-foreground hover:border-sky/60 hover:bg-muted"
                       }`}
@@ -159,29 +230,57 @@ function ServantPage() {
               <TodayReadingCard />
             </div>
 
+            {/* نافذة التبويب العلوية المنبثقة فوق الصفحة الحالية */}
+            {activeTab && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={currentTabMeta?.[2] || "نافذة التبويب"}
+                onClick={() => setActiveTab(null)}
+                className="fixed inset-0 z-50 flex flex-col bg-black/65 backdrop-blur-xs sm:items-center sm:justify-center sm:p-4"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-background shadow-2xl pop sm:h-auto sm:max-h-[90vh] sm:rounded-3xl sm:border-2 sm:border-border"
+                >
+                  {/* شريط علوي ثابت باسم التبويب وزر رجوع + علامة X */}
+                  <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-2 border-border bg-card px-4 py-3.5 shadow-xs">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="text-2xl leading-none">{currentTabMeta?.[1] || "📌"}</span>
+                      <h2 className="truncate text-lg font-extrabold sm:text-xl">
+                        {currentTabMeta?.[2] || "التبويب"}
+                      </h2>
+                    </div>
 
-  {tab === "prep" && <Prep userId={me.user.id} />}
-  {tab === "attendance" && <DailyAttendanceSection />}
-{ tab === "fasts" && <ChurchFasts userId={me.user.id} /> }
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab(null)}
+                        className="flex items-center gap-1 rounded-xl border-2 border-border bg-muted px-3 py-1.5 text-xs font-extrabold text-foreground transition hover:bg-muted/80 active:scale-95 sm:text-sm"
+                      >
+                        <span>→</span>
+                        <span>رجوع</span>
+                      </button>
 
-  {tab === "suggest" && <ServantSuggestionsTab userId={me.user.id} />}
-  {tab === "ai_quiz" && <AiQuizGeneratorSection />}
-  {tab === "read" && (
-    <div className="space-y-6">
-      <DailyReadings />
-      <ReadingPlanner />
-    </div>
-  )}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab(null)}
+                        aria-label="إغلاق التبويب"
+                        title="إغلاق التبويب"
+                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-destructive text-sm font-black text-destructive-foreground shadow-xs transition hover:opacity-90 active:scale-95"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
 
-
-   {tab === "mentees" && <MyMentees userId={me.user.id} isAdmin={me.isAdmin} />}
-{tab === "spiritual" && <ServantSpiritualLife userId={me.user.id} />}
-
-         {tab === "preparch" && <PrepArchive userId={me.user.id} />}
-            {tab === "visitarch" && <VisitArchive />}
-            
-{tab === "monthly" && <MonthlyProgram userId={me.user.id} isAdmin={me.isAdmin} />}
-
+                  {/* محتوى التبويب القابل للتمرير */}
+                  <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                    {renderTabContent(activeTab)}
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
       </main>
@@ -392,7 +491,6 @@ function OtherPreps({ weekStart, userId }: { weekStart: string; userId: string }
   );
 }
 
-
 function AiQuizGeneratorSection() {
   const gen = useServerFn(generateQuizDraft as any);
   const qc = useQueryClient();
@@ -407,7 +505,7 @@ function AiQuizGeneratorSection() {
   const [chapterTo, setChapterTo] = useState("");
   const [verses, setVerses] = useState("");
   const [count, setCount] = useState<number>(10);
-const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
+  const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -487,12 +585,12 @@ const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
         data.videoMime = videoFile.type || "video/mp4";
       } else {
         if (!chapter || Number(chapter) < 1) { toast.error("حدد الأصحاح"); return; }
-       data.bible = { 
-  book, 
-  chapter: Number(chapter), 
-  ...(chapterTo && Number(chapterTo) > Number(chapter) ? { chapterTo: Number(chapterTo) } : {}),
-  ...(verses.trim() ? (() => { const m = verses.trim().match(/^(\d+)\s*(?:-\s*(\d+))?$/); return m ? { from: Number(m[1]), to: m[2] ? Number(m[2]) : undefined } : {}; })() : {}) 
-};
+        data.bible = {
+          book,
+          chapter: Number(chapter),
+          ...(chapterTo && Number(chapterTo) > Number(chapter) ? { chapterTo: Number(chapterTo) } : {}),
+          ...(verses.trim() ? (() => { const m = verses.trim().match(/^(\d+)\s*(?:-\s*(\d+))?$/); return m ? { from: Number(m[1]), to: m[2] ? Number(m[2]) : undefined } : {}; })() : {}),
+        };
       }
       const out = await gen({ data } as any);
       if (!out?.questions?.length) throw new Error("لم يتم توليد أسئلة");
@@ -582,22 +680,22 @@ const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
               {videoFile && <p className="text-center text-xs font-bold text-emerald-600">تم اختيار ملف الفيديو: {videoFile.name}</p>}
             </div>
           )}
-         {sourceType === "bible" && (
-  <div className="grid gap-2 sm:grid-cols-4">
-    <label className="text-xs font-bold">السفر<select value={book} onChange={(e) => setBook(e.target.value)} className="rounded-xl border-2 border-border bg-background px-2 py-1.5 text-sm font-bold">{[...OT_BOOKS, ...NT_BOOKS].map(([, n]) => <option key={n}>{n}</option>)}</select></label>
-    <label className="text-xs font-bold">من أصحاح<input type="number" min={1} value={chapter} onChange={(e) => setChapter(e.target.value)} className="rounded-xl border-2 border-border bg-background px-2 py-1.5 text-sm font-bold" /></label>
-    <label className="text-xs font-bold">إلى أصحاح (اختياري)<input type="number" min={1} value={chapterTo} onChange={(e) => setChapterTo(e.target.value)} placeholder="اختياري" className="rounded-xl border-2 border-border bg-background px-2 py-1.5 text-sm font-bold" /></label>
-    <label className="text-xs font-bold">الآيات (اختياري)<input value={verses} onChange={(e) => setVerses(e.target.value)} placeholder="مثال: 16 أو 1-5" className="rounded-xl border-2 border-border bg-background px-2 py-1.5 text-sm font-bold" /></label>
-  </div>
-)}
+          {sourceType === "bible" && (
+            <div className="grid gap-2 sm:grid-cols-4">
+              <label className="text-xs font-bold">السفر<select value={book} onChange={(e) => setBook(e.target.value)} className="rounded-xl border-2 border-border bg-background px-2 py-1.5 text-sm font-bold">{[...OT_BOOKS, ...NT_BOOKS].map(([, n]) => <option key={n}>{n}</option>)}</select></label>
+              <label className="text-xs font-bold">من أصحاح<input type="number" min={1} value={chapter} onChange={(e) => setChapter(e.target.value)} className="rounded-xl border-2 border-border bg-background px-2 py-1.5 text-sm font-bold" /></label>
+              <label className="text-xs font-bold">إلى أصحاح (اختياري)<input type="number" min={1} value={chapterTo} onChange={(e) => setChapterTo(e.target.value)} placeholder="اختياري" className="rounded-xl border-2 border-border bg-background px-2 py-1.5 text-sm font-bold" /></label>
+              <label className="text-xs font-bold">الآيات (اختياري)<input value={verses} onChange={(e) => setVerses(e.target.value)} placeholder="مثال: 16 أو 1-5" className="rounded-xl border-2 border-border bg-background px-2 py-1.5 text-sm font-bold" /></label>
+            </div>
+          )}
         </div>
 
-               <div className="mt-4 flex flex-wrap items-center gap-4">
+        <div className="mt-4 flex flex-wrap items-center gap-4">
           <label className="text-xs font-bold flex items-center gap-1.5">
             عدد الأسئلة:
-            <select 
-              value={count} 
-              onChange={(e) => setCount(Number(e.target.value))} 
+            <select
+              value={count}
+              onChange={(e) => setCount(Number(e.target.value))}
               className="rounded-xl border-2 border-border bg-background px-3 py-1.5 text-sm font-bold"
             >
               <option value={5}>٥ أسئلة</option>
@@ -611,9 +709,9 @@ const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
 
           <label className="text-xs font-bold flex items-center gap-1.5">
             درجة كل سؤال:
-            <select 
-              value={pointsPerQuestion} 
-              onChange={(e) => setPointsPerQuestion(Number(e.target.value))} 
+            <select
+              value={pointsPerQuestion}
+              onChange={(e) => setPointsPerQuestion(Number(e.target.value))}
               className="rounded-xl border-2 border-border bg-background px-3 py-1.5 text-sm font-bold"
             >
               <option value={1}>١ درجة</option>
@@ -629,7 +727,6 @@ const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
             {loading ? "جاري التحليل والتوليد..." : "توليد الأسئلة تلقائياً ⚡"}
           </button>
         </div>
-
       </section>
 
       {draft && (
@@ -646,8 +743,7 @@ const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
             </div>
           </div>
 
-         <div className="space-y-3 pr-1">
-
+          <div className="space-y-3 pr-1">
             {draft.questions.map((q, idx) => (
               <div key={idx} className="space-y-2 rounded-xl border-2 border-border bg-background p-4">
                 <div className="flex items-center justify-between gap-2">
@@ -673,19 +769,19 @@ const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
               </div>
             ))}
           </div>
-<button
-  type="button"
-  onClick={() => setDraft((d) => d && ({
-    ...d,
-    questions: [
-      ...d.questions,
-      { question: "", kind: "mcq", options: ["", "", ""], correct: 0, points: 5 }
-    ]
-  }))}
-  className="w-full rounded-xl border-2 border-dashed border-sky p-2 text-xs font-bold text-sky hover:bg-sky/10"
->
-  ➕ إضافة سؤال جديد يدوياً للمسابقة
-</button>
+          <button
+            type="button"
+            onClick={() => setDraft((d) => d && ({
+              ...d,
+              questions: [
+                ...d.questions,
+                { question: "", kind: "mcq", options: ["", "", ""], correct: 0, points: 5 }
+              ]
+            }))}
+            className="w-full rounded-xl border-2 border-dashed border-sky p-2 text-xs font-bold text-sky hover:bg-sky/10"
+          >
+            ➕ إضافة سؤال جديد يدوياً للمسابقة
+          </button>
 
           <button onClick={handleSubmit} disabled={submitting} className="pop mt-5 w-full rounded-2xl bg-emerald-600 py-3 text-base font-extrabold text-white shadow-lg disabled:opacity-60">
             {submitting ? "جاري الإرسال..." : "إرسال المسابقة للاعتماد 📨"}
@@ -746,6 +842,7 @@ const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
     </div>
   );
 }
+
 function getThisWeekFriday(): string {
   const d = new Date();
   const day = d.getDay();
@@ -784,7 +881,7 @@ function DailyAttendanceSection() {
   const [accountType, setAccountType] = useState<"student" | "servant">("student");
   const [selectedYear, setSelectedYear] = useState("all");
   const [statsDialogType, setStatsDialogType] = useState<"present" | "absent" | "total" | null>(null);
-  
+
   const [loadingPersons, setLoadingPersons] = useState<Record<string, boolean>>({});
   const [pendingCount, setPendingCount] = useState<number>(() => getPendingAttendanceList().length);
   const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== "undefined" ? navigator.onLine : true);
@@ -903,8 +1000,8 @@ function DailyAttendanceSection() {
   });
 
   const people = profilesData || [];
-  const filteredPeople = filterYear 
-    ? people.filter((p: any) => p.academic_year === filterYear) 
+  const filteredPeople = filterYear
+    ? people.filter((p: any) => p.academic_year === filterYear)
     : people;
 
   const handleStatusChange = async (personId: string, status: "present" | "absent", currentStatus: string | null) => {
@@ -1094,7 +1191,7 @@ function DailyAttendanceSection() {
                     </div>
                   </div>
 
-                                   <div className="flex flex-col items-end gap-1.5">
+                  <div className="flex flex-col items-end gap-1.5">
                     <div className="flex items-center gap-1.5">
                       <button
                         disabled={loadingPersons[item.person_id] || item.attendance_status === "present"}
@@ -1114,7 +1211,7 @@ function DailyAttendanceSection() {
                         <button type="button" title="مسح الرصد" disabled={loadingPersons[item.person_id]} onClick={() => handleClearAttendance(item.person_id)} className="rounded-lg p-1.5 text-xs text-muted-foreground hover:bg-muted">↺</button>
                       )}
                     </div>
-                                        {/* أزرار الاتصال وقوالب الواتساب السريعة بجوار كل اسم */}
+                    {/* أزرار الاتصال وقوالب الواتساب السريعة بجوار كل اسم */}
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
                       <a
                         href={item.phone ? `tel:${item.phone}` : undefined}
@@ -1167,9 +1264,7 @@ function DailyAttendanceSection() {
                         </>
                       )}
                     </div>
-
                   </div>
-
                 </div>
               ))}
             </div>
@@ -1188,7 +1283,7 @@ function DailyAttendanceSection() {
                       <div className="text-xs text-muted-foreground">{item.academic_year}</div>
                     </div>
                   </div>
-                                   <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <a
                       href={item.phone ? `tel:${item.phone}` : undefined}
                       title={item.phone ? `اتصال: ${item.phone}` : "لا يوجد رقم مسجل"}
@@ -1211,7 +1306,6 @@ function DailyAttendanceSection() {
                     </a>
                     <button disabled={loadingPersons[item.person_id]} onClick={() => handleStatusChange(item.person_id, "present", item.attendance_status)} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow">تعديل إلى حاضر ✓</button>
                   </div>
-
                 </div>
               ))}
             </div>
@@ -1219,23 +1313,23 @@ function DailyAttendanceSection() {
         </div>
       )}
 
-           {statsDialogType && (
+      {statsDialogType && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-3xl border-2 border-border bg-card p-6 shadow-2xl max-h-[85vh] flex flex-col pop">
             <div className="flex items-center justify-between pb-4 border-b border-border">
               <h3 className="text-lg font-extrabold">
-                {statsDialogType === "present" 
-                  ? "👥 قائمة الحاضرين في الجمعة" 
-                  : statsDialogType === "absent" 
-                  ? "⚠️ قائمة الغائبين في الجمعة" 
+                {statsDialogType === "present"
+                  ? "👥 قائمة الحاضرين في الجمعة"
+                  : statsDialogType === "absent"
+                  ? "⚠️ قائمة الغائبين في الجمعة"
                   : "📊 إجمالي الأفراد"}
               </h3>
               <button onClick={() => setStatsDialogType(null)} className="rounded-xl bg-muted px-3 py-1.5 text-sm font-bold">✕ إغلاق</button>
             </div>
             <div className="mt-4 flex-1 overflow-y-auto space-y-2.5 pr-1">
-              {(statsDialogType === "present" 
+              {(statsDialogType === "present"
                 ? filteredPeople.filter((p: any) => p.attendance_status === "present")
-                : statsDialogType === "absent" 
+                : statsDialogType === "absent"
                 ? filteredPeople.filter((p: any) => p.attendance_status === "absent")
                 : filteredPeople
               ).map((item: any) => (
@@ -1257,7 +1351,6 @@ function DailyAttendanceSection() {
           </div>
         </div>
       )}
-
     </div>
   );
 }
