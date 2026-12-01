@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+
 export interface ChurchFast {
   id: string;
   name: string;
@@ -120,7 +121,12 @@ function getCurrentDayOfFast(fast: ChurchFast, now: Date = new Date()): number {
   return Math.min(fast.days, Math.max(1, diffDays));
 }
 
-// 3. التحقق هل الصوم في موسمه الحالي أم لا
+// 3. حساب الأيام المتبقية في الصوم
+function getRemainingDaysOfFast(fast: ChurchFast, currentDay: number): number {
+  return Math.max(0, fast.days - currentDay);
+}
+
+// 4. التحقق هل الصوم في موسمه الحالي أم لا
 function isFastInSeason(fast: ChurchFast, now: Date = new Date()): boolean {
   if (fast.id === "wed_fri") {
     const day = now.getDay();
@@ -145,10 +151,12 @@ interface ChurchFastsProps {
 export function ChurchFasts({ userId }: ChurchFastsProps) {
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [registeredIds, setRegisteredIds] = useState<Record<string, boolean>>({});
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleRegisterFast = async (fast: ChurchFast, currentDay: number) => {
     if (!userId || submittingId) return;
 
+    setErrorMsg(null);
     setSubmittingId(fast.id);
     const calculatedPoints = calculateFastingPoints(fast, currentDay);
 
@@ -162,7 +170,9 @@ export function ChurchFasts({ userId }: ChurchFastsProps) {
 
     if (error) {
       console.error("Error inserting fast points:", error);
-      alert("تعذر تسجيل الصيام، حاول مرة أخرى.");
+      const detailedError = error.message || "تعذر تسجيل الصيام، حاول مرة أخرى.";
+      setErrorMsg(detailedError);
+      alert(`تعذر تسجيل الصيام: ${detailedError}`);
       return;
     }
 
@@ -171,15 +181,48 @@ export function ChurchFasts({ userId }: ChurchFastsProps) {
   };
 
   const now = new Date();
+  const activeFasts = CHURCH_FASTS.filter((fast) => isFastInSeason(fast, now));
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       <h2 className="text-lg font-bold">أصوام الكنيسة</h2>
+
+      {/* ملخص الصوم الحالي والأيام المنقضية والمتبقية */}
+      <div className="rounded-xl border bg-amber-50/70 p-4 space-y-2">
+        <div className="text-sm font-extrabold">📌 موقف الصوم الآن:</div>
+        {activeFasts.length === 0 ? (
+          <p className="text-sm text-gray-700">لا يوجد صوم موسمي نشط اليوم خارج صوم الأربعاء والجمعة.</p>
+        ) : (
+          <div className="space-y-2">
+            {activeFasts.map((fast) => {
+              const currentDay = getCurrentDayOfFast(fast, now);
+              const remainingDays = getRemainingDaysOfFast(fast, currentDay);
+              return (
+                <div key={fast.id} className="rounded-lg bg-white/80 p-3 border text-sm space-y-1">
+                  <div className="font-bold text-primary">أنت الآن في: {fast.name}</div>
+                  <div className="flex flex-wrap gap-3 text-xs font-semibold">
+                    <span>✅ عدّى منه: {currentDay} {currentDay === 1 ? "يوم" : "أيام"}</span>
+                    <span>⏳ فاضل عليه: {remainingDays} {remainingDays === 1 ? "يوم" : "أيام"}</span>
+                    <span>📅 إجمالي الصوم: {fast.days} {fast.days === 1 ? "يوم" : "أيام"}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {errorMsg && (
+        <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-xs font-bold text-red-700">
+          ⚠️ {errorMsg}
+        </div>
+      )}
 
       <div className="grid gap-3">
         {CHURCH_FASTS.map((fast) => {
           const active = isFastInSeason(fast, now);
           const currentDay = getCurrentDayOfFast(fast, now);
+          const remainingDays = getRemainingDaysOfFast(fast, currentDay);
           const expectedPoints = calculateFastingPoints(fast, currentDay);
           const alreadyRegistered = Boolean(registeredIds[fast.id]);
 
@@ -200,7 +243,7 @@ export function ChurchFasts({ userId }: ChurchFastsProps) {
                   القواعد: {fast.rules} • العيد: {fast.feastDate}
                 </p>
                 <p className="text-xs font-medium">
-                  اليوم الحالي: {currentDay} • النقاط المستحقة الآن: {expectedPoints} نقطة (الحد الأقصى: {fast.basePoints})
+                  عدّى: {currentDay} {currentDay === 1 ? "يوم" : "أيام"} • فاضل: {remainingDays} {remainingDays === 1 ? "يوم" : "أيام"} • النقاط المستحقة الآن: {expectedPoints} نقطة (الحد الأقصى: {fast.basePoints})
                 </p>
               </div>
 
