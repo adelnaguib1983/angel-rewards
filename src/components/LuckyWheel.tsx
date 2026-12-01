@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
+import { triggerCheerEffect } from "@/lib/cheerEffects";
 // أقسام عجلة الحظ الستة
 const SECTORS = [
   { id: "dogma", label: "لاهوت وعقيدة", color: "#8B5CF6", icon: "✝️" },
