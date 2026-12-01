@@ -605,6 +605,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_closed: boolean | null
+          is_open: boolean
           opens_at: string | null
           published: boolean
           status: string
@@ -617,6 +618,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_closed?: boolean | null
+          is_open?: boolean
           opens_at?: string | null
           published?: boolean
           status?: string
@@ -629,6 +631,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_closed?: boolean | null
+          is_open?: boolean
           opens_at?: string | null
           published?: boolean
           status?: string
@@ -1189,6 +1192,16 @@ export type Database = {
           status: string
         }[]
       }
+      admin_service_year_leaderboard: {
+        Args: { _service_year: string }
+        Returns: {
+          academic_year: string
+          full_name: string
+          id: string
+          points: number
+          quizzes: number
+        }[]
+      }
       admin_set_account_type: {
         Args: { _member: string; _type: string }
         Returns: undefined
@@ -1205,6 +1218,10 @@ export type Database = {
           full_name: string
           user_id: string
         }[]
+      }
+      admin_start_service_year: {
+        Args: { _end_date: string; _label: string; _start_date: string }
+        Returns: string
       }
       admin_visit_report: {
         Args: { _offset?: number }
@@ -1454,6 +1471,14 @@ export type Database = {
           title: string
           week_no: number
         }[]
+      }
+      service_year_points: {
+        Args: { _service_year?: string; _uid: string }
+        Returns: number
+      }
+      set_quiz_manual_open: {
+        Args: { _open: boolean; _quiz: string }
+        Returns: undefined
       }
       signup_counts: {
         Args: never
