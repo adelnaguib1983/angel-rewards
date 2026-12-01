@@ -7,7 +7,7 @@ import { ChurchFasts } from "@/components/ChurchFasts";
 import { supabase } from "@/integrations/supabase/client";
 import { AppHeader } from "@/components/AppHeader";
 import { DailySpiritualTracker } from "@/components/DailySpiritualTracker";
-
+import { triggerCheerEffect } from "@/lib/cheerEffects";
 import { ACADEMIC_YEARS, validateContact, AVATARS, MONTHS, REDEEM_STATUS, monthPeriods, currentPeriod, levelOf, useMe, useSettings } from "@/lib/app";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
