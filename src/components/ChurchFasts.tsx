@@ -160,16 +160,17 @@ export function ChurchFasts({ userId }: ChurchFastsProps) {
     setSubmittingId(fast.id);
     const calculatedPoints = calculateFastingPoints(fast, currentDay);
 
-    const { error } = await supabase.from("point_adjustments").insert({
-      user_id: userId,
-      amount: calculatedPoints,
-      reason: `صيام: ${fast.name} (التسجيل في اليوم ${currentDay})`,
+    const { error } = await supabase.rpc("register_church_fast", {
+      _fast_id: fast.id,
+      _fast_name: fast.name,
+      _points: calculatedPoints,
+      _day_of_fast: currentDay,
     });
 
     setSubmittingId(null);
 
     if (error) {
-      console.error("Error inserting fast points:", error);
+      console.error("Error registering fast points:", error);
       const detailedError = error.message || "تعذر تسجيل الصيام، حاول مرة أخرى.";
       setErrorMsg(detailedError);
       alert(`تعذر تسجيل الصيام: ${detailedError}`);
@@ -177,6 +178,14 @@ export function ChurchFasts({ userId }: ChurchFastsProps) {
     }
 
     setRegisteredIds((prev) => ({ ...prev, [fast.id]: true }));
+
+    triggerCheerEffect({
+      type: "fast",
+      title: "صوم مقبول ومبارك! 🙏",
+      subtitle: `${fast.name} — اليوم ${currentDay}`,
+      points: calculatedPoints,
+    });
+
     alert(`تم تسجيل صيامك في ${fast.name} وإضافة ${calculatedPoints} نقطة.`);
   };
   const { error } = await supabase.rpc("register_church_fast", {
