@@ -218,6 +218,8 @@ function Tracker({ userId }: { userId: string }) {
   const [bv, setBv] = useState({ t: "NT", book: NT_BOOK_NAMES[0], ch: "", vs: "", text: "" });
   const [burst, setBurst] = useState<number | null>(null);
   const [cheer, setCheer] = useState("");
+  const [activeActivity, setActiveActivity] = useState<string | null>(null);
+
   const { data: logs } = useQuery({
     queryKey: ["logs", ym.y, ym.m],
     queryFn: async () => {
@@ -302,7 +304,88 @@ function Tracker({ userId }: { userId: string }) {
                 const log = logs?.find((l) => l.activity === s.key && l.week === w);
                 const ok = log?.status === "approved";
                 const current = isCurMonth && curPeriod.w === w;
-                return (
+                return ({/* شريط الأيقونات الجانبي يمين الشاشة يبدأ أسفل الجرس */}
+<div className="fixed right-3 top-24 z-40 flex flex-col gap-2 rounded-2xl bg-card/90 p-1.5 shadow-xl backdrop-blur-md border border-border">
+  {[
+    { id: "mass", icon: "⛪", label: "حضور القداس", bg: "bg-blue-500 hover:bg-blue-600" },
+    { id: "service", icon: "🏫", label: "مدارس الأحد", bg: "bg-emerald-500 hover:bg-emerald-600" },
+    { id: "prayer", icon: "🙏", label: "الصلاة اليومية", bg: "bg-amber-500 hover:bg-amber-600" },
+    { id: "daily_bible", icon: "📖", label: "قراءة الإنجيل اليومية", bg: "bg-purple-500 hover:bg-purple-600" },
+    { id: "communion", icon: "🍞", label: "التناول", bg: "bg-rose-500 hover:bg-rose-600" },
+    { id: "confession", icon: "🕊️", label: "الاعتراف", bg: "bg-cyan-500 hover:bg-cyan-600" },
+    { id: "giving", icon: "🎁", label: "العطاء", bg: "bg-teal-500 hover:bg-teal-600" },
+    { id: "streaks", icon: "🔥", label: "أسابيع متتالية", bg: "bg-orange-500 hover:bg-orange-600" },
+  ].map((item) => (
+    <button
+      key={item.id}
+      type="button"
+      title={item.label}
+      onClick={() => setActiveActivity(item.id)}
+      className={`h-10 w-10 min-w-10 rounded-xl text-lg flex items-center justify-center text-white shadow-md transition-all duration-200 hover:scale-110 active:scale-95 ${item.bg}`}
+    >
+      {item.icon}
+    </button>
+  ))}
+</div>
+
+{/* نافذة عرض النشاط عند الضغط على أيقونته */}
+<Dialog open={!!activeActivity} onOpenChange={(open) => !open && setActiveActivity(null)}>
+  <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
+    <DialogHeader>
+      <DialogTitle className="text-xl font-black">
+        {activeActivity === "prayer" && "🙏 نشاط الصلاة اليومية"}
+        {activeActivity === "daily_bible" && "📖 قراءة الكتاب المقدس اليومية"}
+        {activeActivity === "streaks" && "🔥 الحضور والأسابيع المتتالية"}
+        {settings?.find((s) => s.key === activeActivity)?.label}
+      </DialogTitle>
+    </DialogHeader>
+
+    <div className="mt-3">
+      {/* 1. الصلاة وقراءة الإنجيل اليومية */}
+      {(activeActivity === "prayer" || activeActivity === "daily_bible") && (
+        <DailySpiritualTracker userId={userId} year={ym.y} month={ym.m} />
+      )}
+
+      {/* 2. الأسابيع المتتالية */}
+      {activeActivity === "streaks" && <StreakCard />}
+
+      {/* 3. أنشطة القداس، مدارس الأحد، التناول، الاعتراف، العطاء */}
+      {settings?.filter((s) => s.key === activeActivity && s.key !== "bible").map((s) => (
+        <div key={s.key} className="space-y-4">
+          <div className="flex items-center justify-between p-3 rounded-2xl bg-muted">
+            <span className="font-extrabold text-sm">{s.label}</span>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">+{s.points} نقطة</span>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {periods.map(({ w }) => {
+              const log = logs?.find((l) => l.activity === s.key && l.week === w);
+              const ok = log?.status === "approved";
+              const current = isCurMonth && curPeriod.w === w;
+              return (
+                <button
+                  key={w}
+                  disabled={!current}
+                  onClick={() => {
+                    if (log) { if (confirm("إلغاء هذا التسجيل؟")) remove.mutate(log.id); return; }
+                    add.mutate({ activity: s.key, week: w });
+                  }}
+                  className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 font-bold transition-all ${
+                    ok ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300" :
+                    current ? "border-primary bg-primary/5 text-primary hover:bg-primary/10" : "border-border opacity-40"
+                  }`}
+                >
+                  <span className="text-xs">أسبوع {w}</span>
+                  <span className="text-lg mt-1">{ok ? "✅" : "⏳"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  </DialogContent>
+</Dialog>
+
                   <button key={w} title={log?.verse ?? log?.admin_note ?? ""} disabled={!current}
                     onClick={() => {
                       if (log) { if (confirm("إلغاء هذا التسجيل؟")) remove.mutate(log.id); return; }
