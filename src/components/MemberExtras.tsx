@@ -285,6 +285,13 @@ export function Quizzes() {
     setBusyQ(null);
     if (error) return toast.error(error.message);
     data.correct ? toast.success(`إجابة صحيحة! +${data.points} نقطة 🎉`) : toast.error("إجابة خاطئة 😔");
+    if (data.correct) {
+  triggerCheerEffect({
+    type: "quiz",
+    points: data.points,
+    subtitle: `إجابة صحيحة في «${active?.title ?? "المسابقة"}»`,
+  });
+}
     qc.invalidateQueries({ queryKey: ["quizQ", active?.id] });
     qc.invalidateQueries({ queryKey: ["myAttempts"] });
     qc.invalidateQueries({ queryKey: ["stats"] });
