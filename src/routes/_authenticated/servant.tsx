@@ -147,7 +147,8 @@ function ServantPage() {
       case "monthly":
         return <MonthlyProgram userId={me.user.id} isAdmin={me.isAdmin} />;
       case "bday":
-        return (
+  return <Birthdays />;
+
           <div className={`${card} space-y-4 text-center`}>
             <div className="text-5xl">🎂</div>
             <h3 className="text-xl font-extrabold">أعياد الميلاد</h3>
