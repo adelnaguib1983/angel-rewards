@@ -123,15 +123,16 @@ function Home() {
   const now = new Date();
   const activeTabMeta = TABS.find(([k]) => k === modalTab);
   const closeModalTab = () => setModalTab(null);
+  const gridTabs = TABS.filter(([k]) => k !== "wheel");
 
   return (
-    <div className="stage-member pb-36 md:pb-16">
+    <div className="stage-member pb-16">
       <AppHeader stage="member" isAdmin={me.isAdmin} name={p?.full_name} avatar={p?.avatar} photo={p?.photo_url}>
         <NotificationsBell onOpen={openAnnouncement} onQuiz={openQuiz} />
       </AppHeader>
 
       <main className="mx-auto max-w-6xl space-y-4 px-2.5 sm:px-4" dir="rtl">
-        {/* صف علوي للشريط الجانبي + البطل وقراءة اليوم والمسابقات */}
+        {/* صف علوي للشريط الجانبي + العمود الرئيسي المحاذي له */}
         <div className="flex items-start gap-2 sm:gap-3">
           {/* شريط الاختصارات في عمود رفيع مستقل على اليمين تحت الجرس */}
           <aside
@@ -170,57 +171,65 @@ function Home() {
             ))}
           </aside>
 
-          {/* العمود الرئيسي للبطل، قراءة اليوم، والمسابقات */}
-          <div className="min-w-0 flex-1 space-y-4">
-            <StatsHero name={p?.full_name ?? ""} avatar={p?.avatar ?? "🦁"} photo={p?.photo_url} />
+          {/* العمود الرئيسي المحاذي للشريط الجانبي حتى نهاية تبويب اقتراحات */}
+          <div className="min-w-0 flex-1 space-y-2.5">
+            <StatsHero
+              name={p?.full_name ?? ""}
+              avatar={p?.avatar ?? "🦁"}
+              photo={p?.photo_url}
+              onOpenWheel={() => setModalTab("wheel")}
+              wheelActive={modalTab === "wheel"}
+            />
 
-            {/* قراءة اليوم تظهر هنا بعرض مريح لسهولة القراءة */}
-            <TodayReadingCard />
-
-            <section id="member-quizzes" className="scroll-mt-4 py-2" aria-labelledby="member-quizzes-heading">
-              <h2 id="member-quizzes-heading" className="mb-3 text-2xl font-extrabold">🧠 المسابقات</h2>
-              <Quizzes />
-              <div className="mt-4">
-                <QuizLeague myId={me.user.id} />
-              </div>
-            </section>
+            {/* التبويبات الـ 9 المتبقية في 3 صفوف (كل صف 4 أعمدة) موازية لأسفل الشريط الجانبي */}
+            <nav aria-label="أقسام التطبيق" className="grid grid-cols-4 gap-1.5 pt-0.5">
+              {gridTabs.map(([k, icon, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => (k === "quiz" ? openQuiz() : setModalTab(k))}
+                  aria-current={modalTab === k ? "page" : undefined}
+                  className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-[10.5px] font-extrabold leading-tight transition sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2 sm:text-xs ${
+                    modalTab === k
+                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                      : "border-border bg-card text-foreground hover:bg-muted"
+                  }`}
+                >
+                  <span aria-hidden="true" className="text-sm leading-none sm:text-base">
+                    {icon}
+                  </span>
+                  <span className="w-full truncate text-center sm:w-auto">{label}</span>
+                  {k === "quiz" && !!quizAlerts && (
+                    <span className="absolute -left-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] text-destructive-foreground">
+                      {quizAlerts}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </nav>
           </div>
         </div>
+
+        {/* قراءة اليوم المقررة بعرض الشاشة أسفل التنسيق المحاذي */}
+        <TodayReadingCard />
+
+        {/* المسابقات */}
+        <section id="member-quizzes" className="scroll-mt-4 py-2" aria-labelledby="member-quizzes-heading">
+          <h2 id="member-quizzes-heading" className="mb-3 text-2xl font-extrabold">
+            🧠 المسابقات
+          </h2>
+          <Quizzes />
+          <div className="mt-4">
+            <QuizLeague myId={me.user.id} />
+          </div>
+        </section>
 
         {/* لوحة الإعلانات بعرض كامل حتى لا يضيق نص الإعلان */}
         <div className="w-full">
           <AnnouncementsBoard userId={me.user.id} />
         </div>
 
-        {/* شريط التبويبات السفلي المدمج */}
-        <nav
-          aria-label="أقسام التطبيق"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-2 border-border bg-card/95 px-1 pb-[max(.25rem,env(safe-area-inset-bottom))] pt-1 shadow-2xl backdrop-blur md:static md:my-6 md:flex md:flex-wrap md:gap-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none"
-        >
-          {TABS.map(([k, icon, label]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => (k === "quiz" ? openQuiz() : setModalTab(k))}
-              aria-current={modalTab === k ? "page" : undefined}
-              className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-0.5 text-[10px] font-bold leading-tight transition md:flex-row md:gap-2 md:whitespace-nowrap md:rounded-2xl md:border-2 md:px-4 md:py-2 md:text-base ${
-                modalTab === k
-                  ? "bg-primary text-primary-foreground md:border-primary md:pop"
-                  : "text-muted-foreground hover:bg-muted md:border-border md:bg-card md:text-foreground"
-              }`}
-            >
-              <span aria-hidden="true" className="text-lg leading-none md:text-base">{icon}</span>
-              <span className="w-full truncate text-center">{label}</span>
-              {k === "quiz" && !!quizAlerts && (
-                <span className="absolute -left-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">
-                  {quizAlerts}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
-
-        {/* شاشة منبثقة فوق الشاشة الرئيسية عند اختيار أي تبويب مع زر إغلاق X وزر رجوع */}
+        {/* شاشة منبثقة فوق الشاشة الرئيسية عند اختيار أي تبويب بنظام Dialog */}
         <Dialog open={!!modalTab} onOpenChange={(open) => !open && closeModalTab()}>
           <DialogContent
             className="flex max-h-[88vh] w-[96vw] max-w-4xl flex-col overflow-hidden p-0"
@@ -329,7 +338,19 @@ function useStats() {
   });
 }
 
-function StatsHero({ name, avatar, photo }: { name: string; avatar: string; photo?: string | null }) {
+function StatsHero({
+  name,
+  avatar,
+  photo,
+  onOpenWheel,
+  wheelActive,
+}: {
+  name: string;
+  avatar: string;
+  photo?: string | null;
+  onOpenWheel: () => void;
+  wheelActive: boolean;
+}) {
   const { data } = useStats();
   const qc = useQueryClient();
   const [pick, setPick] = useState(false);
@@ -339,51 +360,72 @@ function StatsHero({ name, avatar, photo }: { name: string; avatar: string; phot
   const lv = levelOf(pts);
 
   return (
-    <section className="grid gap-4 md:grid-cols-3">
-      <div className="pop flex items-center gap-4 rounded-3xl border-2 border-border bg-card p-4 sm:p-5 md:col-span-2">
+    <section className="space-y-2">
+      {/* مربع أهلا يا بطل المصغر */}
+      <div className="pop flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2 sm:px-4 sm:py-2.5">
         <button
           type="button"
           onClick={() => setPick(true)}
-          className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-secondary text-4xl sm:h-20 sm:w-20 sm:text-5xl"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-secondary text-2xl sm:h-12 sm:w-12 sm:text-3xl"
           title="غيّر الشخصية"
         >
-          {photo ? <img src={photo} alt="" className="h-full w-full rounded-2xl object-cover" /> : avatar}
+          {photo ? <img src={photo} alt="" className="h-full w-full rounded-xl object-cover" /> : avatar}
         </button>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-bold text-primary">أهلا يا بطل 👋</div>
-          <h2 className="text-xl font-extrabold sm:text-2xl">
-            <span className="name-shimmer">{name}</span> · {lv.emoji} {lv.name}{" "}
-            <button type="button" onClick={() => setEdit(true)} className="align-middle text-sm font-bold text-primary">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-primary">أهلا يا بطل 👋</span>
+            <button
+              type="button"
+              onClick={() => setEdit(true)}
+              className="text-[11px] font-bold text-primary hover:underline"
+            >
               ✏️ بياناتي
             </button>
+          </div>
+          <h2 className="truncate text-sm font-extrabold sm:text-base">
+            <span className="name-shimmer">{name}</span> · {lv.emoji} {lv.name}
           </h2>
-          <Progress value={lv.progress} className="mt-3 h-3" />
-          <div className="mt-1 text-xs text-muted-foreground">
+          <Progress value={lv.progress} className="mt-1.5 h-2" />
+          <div className="mt-0.5 truncate text-[10.5px] text-muted-foreground">
             {lv.next ? `باقي ${lv.next.min - pts} نقطة للوصول إلى ${lv.next.name}` : "وصلت لأعلى مستوى! 👑"}
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="pop float-in rounded-3xl bg-primary p-3 text-primary-foreground">
-          <div className="text-xs font-bold">⭐ مجموع النقاط</div>
-          <div className="font-display text-2xl font-extrabold sm:text-3xl">{pts}</div>
+      {/* ٣ مربعات مجموع النقاط ورصيد الهدايا والخصومات بحجم مصغر (حوالي النصف) */}
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        <div className="pop float-in rounded-2xl bg-primary px-2 py-1.5 text-center text-primary-foreground sm:px-3 sm:py-2">
+          <div className="truncate text-[10px] font-bold sm:text-[11px]">⭐ مجموع النقاط</div>
+          <div className="font-display text-base font-extrabold leading-tight sm:text-xl">{pts}</div>
         </div>
-        <div className="pop float-in rounded-3xl bg-accent p-3 text-accent-foreground">
-          <div className="text-xs font-bold">🎁 رصيد الهدايا</div>
-          <div className="font-display text-2xl font-extrabold sm:text-3xl">{data?.balance ?? 0}</div>
+        <div className="pop float-in rounded-2xl bg-accent px-2 py-1.5 text-center text-accent-foreground sm:px-3 sm:py-2">
+          <div className="truncate text-[10px] font-bold sm:text-[11px]">🎁 رصيد الهدايا</div>
+          <div className="font-display text-base font-extrabold leading-tight sm:text-xl">{data?.balance ?? 0}</div>
         </div>
         <button
           type="button"
           onClick={() => setDed(true)}
-          className="pop float-in rounded-3xl bg-destructive p-3 text-right text-destructive-foreground"
+          className="pop float-in rounded-2xl bg-destructive px-2 py-1.5 text-center text-destructive-foreground sm:px-3 sm:py-2"
         >
-          <div className="text-xs font-bold">➖ الخصومات</div>
-          <div className="font-display text-2xl font-extrabold sm:text-3xl">
+          <div className="truncate text-[10px] font-bold sm:text-[11px]">➖ الخصومات</div>
+          <div className="font-display text-base font-extrabold leading-tight sm:text-xl">
             {(data?.deductions ?? 0) + (data?.spent ?? 0)}
           </div>
         </button>
       </div>
+
+      {/* تبويب عجلة الحظ بطول الثلاث مربعات وبسمك رفيع (~1 سم) ولون أحمر ملفت */}
+      <button
+        type="button"
+        onClick={onOpenWheel}
+        aria-current={wheelActive ? "page" : undefined}
+        className="flex h-[38px] w-full items-center justify-center gap-2 rounded-xl border border-red-400/60 bg-red-600 px-3 text-xs font-black text-white shadow-md transition hover:bg-red-700 active:scale-[0.99] sm:text-sm"
+      >
+        <span aria-hidden="true" className="text-sm leading-none">
+          🎡
+        </span>
+        <span>عجلة الحظ</span>
+      </button>
 
       <DeductionsDialog open={ded} onOpenChange={setDed} />
       <ContactDialog open={edit} onOpenChange={setEdit} />
@@ -500,7 +542,12 @@ function Tracker({
   const [activeActivity, setActiveActivity] = useState<string | null>(null);
 
   useEffect(() => {
-    if (externalActivity && externalActivity !== "suggest" && externalActivity !== "prayer" && externalActivity !== "daily_bible") {
+    if (
+      externalActivity &&
+      externalActivity !== "suggest" &&
+      externalActivity !== "prayer" &&
+      externalActivity !== "daily_bible"
+    ) {
       setActiveActivity(externalActivity);
       onClearExternalActivity?.();
     }
