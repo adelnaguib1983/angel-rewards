@@ -410,6 +410,8 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
                   >
                     <Heart className="w-3.5 h-3.5" />
                     {loadingId === fast.id ? "جاري التسجيل..." : "سجّل إني ابتديت الصيام"}
+export const ChurchFasts = ChurchFastsTab;
+
                   </button>
                 )}
               </div>
