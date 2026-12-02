@@ -39,18 +39,35 @@ function useMembers() {
   });
 }
 
+// تعريف التبويبات مع فصل الأيقونة والنص وتخصيص لون مميز لكل تبويب
 const TABS = [
-  ["summary", "📊 الملخص الأسبوعي"], ["announcements", "📣 الإعلانات"], ["requests", "📝 طلبات التسجيل"], ["members", "👥 المخدومون"], ["servants", "📘 الخدام والافتقاد"],
-  ["activities", "✅ الأنشطة"], ["redeem", "🎁 طلبات الهدايا"], ["log", "📒 سجل النقاط"],
-  ["archive", "🗂️ الأرشيف والمقارنة"], ["gifts", "🛍️ الهدايا"], ["badges", "🏅 الأوسمة والنقاط"], ["notif", "🔔 مركز التنبيهات"], ["quiz", "🧠 المسابقات"], ["visitarch", "🗂️ أرشيف الافتقاد"], ["read", "📖 القراءات اليومية"],
-  ["audit", "🕵️ سجل التدقيق"], ["staff", "🔑 الصلاحيات"],
+  { key: "summary", icon: "📊", label: "الملخص الأسبوعي", color: "border-blue-400 bg-blue-50/90 text-blue-950 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-100" },
+  { key: "announcements", icon: "📣", label: "الإعلانات", color: "border-rose-400 bg-rose-50/90 text-rose-950 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-100" },
+  { key: "requests", icon: "📝", label: "طلبات التسجيل", color: "border-amber-400 bg-amber-50/90 text-amber-950 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-100" },
+  { key: "members", icon: "👥", label: "المخدومون", color: "border-sky-400 bg-sky-50/90 text-sky-950 hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-100" },
+  { key: "servants", icon: "📘", label: "الخدام والافتقاد", color: "border-indigo-400 bg-indigo-50/90 text-indigo-950 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-100" },
+  { key: "activities", icon: "✅", label: "الأنشطة", color: "border-emerald-400 bg-emerald-50/90 text-emerald-950 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-100" },
+  { key: "redeem", icon: "🎁", label: "طلبات الهدايا", color: "border-orange-400 bg-orange-50/90 text-orange-950 hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-100" },
+  { key: "log", icon: "📒", label: "سجل النقاط", color: "border-yellow-400 bg-yellow-50/90 text-yellow-950 hover:bg-yellow-100 dark:bg-yellow-950/40 dark:text-yellow-100" },
+  { key: "archive", icon: "🗂️", label: "الأرشيف والمقارنة", color: "border-violet-400 bg-violet-50/90 text-violet-950 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-100" },
+  { key: "gifts", icon: "🛍️", label: "الهدايا", color: "border-pink-400 bg-pink-50/90 text-pink-950 hover:bg-pink-100 dark:bg-pink-950/40 dark:text-pink-100" },
+  { key: "badges", icon: "🏅", label: "الأوسمة والنقاط", color: "border-cyan-400 bg-cyan-50/90 text-cyan-950 hover:bg-cyan-100 dark:bg-cyan-950/40 dark:text-cyan-100" },
+  { key: "notif", icon: "🔔", label: "مركز التنبيهات", color: "border-red-400 bg-red-50/90 text-red-950 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-100" },
+  { key: "quiz", icon: "🧠", label: "المسابقات", color: "border-fuchsia-400 bg-fuchsia-50/90 text-fuchsia-950 hover:bg-fuchsia-100 dark:bg-fuchsia-950/40 dark:text-fuchsia-100" },
+  { key: "visitarch", icon: "🗂️", label: "أرشيف الافتقاد", color: "border-teal-400 bg-teal-50/90 text-teal-950 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-100" },
+  { key: "read", icon: "📖", label: "القراءات اليومية", color: "border-lime-400 bg-lime-50/90 text-lime-950 hover:bg-lime-100 dark:bg-lime-950/40 dark:text-lime-100" },
+  { key: "audit", icon: "🕵️", label: "سجل التدقيق", color: "border-slate-400 bg-slate-100/90 text-slate-950 hover:bg-slate-200 dark:bg-slate-800/60 dark:text-slate-100" },
+  { key: "staff", icon: "🔑", label: "الصلاحيات", color: "border-purple-400 bg-purple-50/90 text-purple-950 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-100" },
 ] as const;
-type Tab = (typeof TABS)[number][0];
+
+type Tab = (typeof TABS)[number]["key"];
 
 function Admin() {
   const { data: me, isLoading } = useMe();
-  const [tab, setTab] = useState<Tab>("summary");
+  // التبويب يكون null في البداية وتُفتح شاشته داخل Dialog عند الضغط عليه
+  const [activeTab, setActiveTab] = useState<Tab | null>(null);
   const qc = useQueryClient();
+
   const { data: unread } = useQuery({
     queryKey: ["unread"],
     enabled: !!me?.isAdmin,
@@ -58,6 +75,7 @@ function Admin() {
   });
   const { data: pending } = useMembers();
   const { data: perms } = usePerms();
+
   useEffect(() => {
     if (!me?.isAdmin) return;
     const ch = supabase.channel("admin-notif")
@@ -72,49 +90,81 @@ function Admin() {
   if (!me?.isAdmin) return (
     <div className="p-10 text-center"><p>هذه الصفحة للمشرفين فقط.</p><Link to="/home" className="text-primary">رجوع</Link></div>
   );
+
   const ownerOnly = (k: string) => k === "audit" || k === "staff";
   const pendingCount = pending?.filter((m) => m.status === "pending").length ?? 0;
+  const visibleTabs = TABS.filter((t) => !ownerOnly(t.key) || perms?.owner);
+  const currentTabObj = TABS.find((t) => t.key === activeTab);
 
   return (
-    <div className="stage-admin pb-16">
+    <div className="stage-admin pb-12">
       <AppHeader stage="admin" name={me.profile?.full_name} avatar={me.profile?.avatar} isAdmin />
-      <main className="mx-auto max-w-6xl px-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-3xl font-extrabold">لوحة المشرف 🛠️</h1><BirthdaysButton /></div>
-        <nav className="my-5 flex flex-wrap gap-2">
-          {TABS.filter(([k]) => !ownerOnly(k) || perms?.owner).map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)}
-              className={`relative rounded-2xl border-2 px-3 py-2 text-sm font-bold ${tab === k ? "border-secondary bg-secondary text-secondary-foreground pop" : "border-border bg-card hover:bg-muted"}`}>
-              {l}
-              {k === "requests" && pendingCount > 0 && <Dot n={pendingCount} />}
-              {k === "notif" && !!unread && <Dot n={unread} />}
+      <main className="mx-auto max-w-5xl px-3">
+        {/* الرأس */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-extrabold sm:text-3xl">لوحة المشرف 🛠️</h1>
+          <BirthdaysButton />
+        </div>
+
+        {/* شبكة التبويبات المنظمة والمضغوطة بـ 4 أعمدة في الموبايل و6 في الشاشات الكبيرة */}
+        <nav className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6">
+          {visibleTabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setActiveTab(t.key)}
+              className={`pop relative flex min-h-[82px] flex-col items-center justify-center rounded-2xl border-2 px-1.5 py-2 text-center shadow-sm transition-all active:scale-95 ${t.color}`}
+            >
+              <span className="mb-1 text-2xl leading-none sm:text-3xl" aria-hidden="true">
+                {t.icon}
+              </span>
+              <span className="w-full text-[11px] font-extrabold leading-tight sm:text-xs">
+                {t.label}
+              </span>
+              {t.key === "requests" && pendingCount > 0 && <Dot n={pendingCount} />}
+              {t.key === "notif" && !!unread && <Dot n={unread} />}
             </button>
           ))}
         </nav>
-        {tab === "summary" && <Summary />}
-        {tab === "announcements" && <Announcements />}
-        {tab === "requests" && <Requests />}
-        {tab === "members" && <Members />}
-        {tab === "servants" && <ServantsTab />}
-       
-        {tab === "activities" && <Activities />}
-        {tab === "redeem" && <Redemptions />}
-        {tab === "log" && <AdjLog />}
-        {tab === "gifts" && <Gifts />}
-        {tab === "badges" && <BadgesAndPoints />}
-        {tab === "notif" && <Notifications />}
-        {tab === "quiz" && <AdminQuizzes />}
-        {tab === "visitarch" && <VisitArchive />}
-        {tab === "read" && <ReadingPlanner />}
-        {tab === "archive" && <Archive />}
-        {tab === "audit" && perms?.owner && <Audit />}
-        {tab === "staff" && perms?.owner && <Staff />}
+
+        {/* شاشة Dialog موحدة لكل التبويبات */}
+        <Dialog open={!!activeTab} onOpenChange={(open) => !open && setActiveTab(null)}>
+          <DialogContent className="flex max-h-[90vh] w-[95vw] max-w-5xl flex-col gap-0 overflow-hidden rounded-3xl p-0">
+            <DialogHeader className={`border-b px-5 py-3.5 text-right ${currentTabObj?.color ?? "bg-muted"}`}>
+              <DialogTitle className="flex items-center gap-2 text-xl font-extrabold">
+                <span className="text-2xl">{currentTabObj?.icon}</span>
+                <span>{currentTabObj?.label}</span>
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+              {activeTab === "summary" && <Summary />}
+              {activeTab === "announcements" && <Announcements />}
+              {activeTab === "requests" && <Requests />}
+              {activeTab === "members" && <Members />}
+              {activeTab === "servants" && <ServantsTab />}
+              {activeTab === "activities" && <Activities />}
+              {activeTab === "redeem" && <Redemptions />}
+              {activeTab === "log" && <AdjLog />}
+              {activeTab === "gifts" && <Gifts />}
+              {activeTab === "badges" && <BadgesAndPoints />}
+              {activeTab === "notif" && <Notifications />}
+              {activeTab === "quiz" && <AdminQuizzes />}
+              {activeTab === "visitarch" && <VisitArchive />}
+              {activeTab === "read" && <ReadingPlanner />}
+              {activeTab === "archive" && <Archive />}
+              {activeTab === "audit" && perms?.owner && <Audit />}
+              {activeTab === "staff" && perms?.owner && <Staff />}
+            </div>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
 }
 
 function Dot({ n }: { n: number }) {
-  return <span className="absolute -left-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">{n}</span>;
+  return <span className="absolute -left-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground shadow">{n}</span>;
 }
 const card = "rounded-3xl border-2 border-border bg-card p-4";
 const nameMap = (m?: Member[]) => Object.fromEntries((m ?? []).map((x) => [x.id, x]));
@@ -153,7 +203,7 @@ function Announcements() {
     setForm(empty); setEditing(null); qc.invalidateQueries({ queryKey: ["admin-announcements"] }); qc.invalidateQueries({ queryKey: ["announcements"] });
   };
   const edit = (item: { id: string; title: string; body: string; event_date: string | null; published: boolean }) => {
-    setEditing(item.id); setForm({ title: item.title, body: item.body, event_date: item.event_date ?? "", published: item.published, image_url: item.image_url ?? "" }); window.scrollTo({ top: 0, behavior: "smooth" });
+    setEditing(item.id); setForm({ title: item.title, body: item.body, event_date: item.event_date ?? "", published: item.published, image_url: item.image_url ?? "" });
   };
   const toggle = async (id: string, published: boolean) => {
     const { error } = await supabase.from("announcements").update({ published, updated_at: new Date().toISOString() }).eq("id", id);
@@ -256,9 +306,9 @@ function Summary({ initialOffset = 0 }: { initialOffset?: number }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button onClick={() => setOffset(offset + 1)} className="rounded-xl bg-card px-3 py-2 font-bold">→ السابق</button>
+          <button onClick={() => setOffset(offset + 1)} className="rounded-xl bg-muted px-3 py-2 font-bold">→ السابق</button>
           <div className="font-bold">من الأحد {days[0]} إلى السبت {days[6]}</div>
-          <button disabled={offset === 0} onClick={() => setOffset(offset - 1)} className="rounded-xl bg-card px-3 py-2 font-bold disabled:opacity-40">التالي ←</button>
+          <button disabled={offset === 0} onClick={() => setOffset(offset - 1)} className="rounded-xl bg-muted px-3 py-2 font-bold disabled:opacity-40">التالي ←</button>
         </div>
         <select value={year} onChange={(e) => setYear(e.target.value)} className="h-10 rounded-xl border border-input bg-card px-2 text-sm">
           <option value="">كل الأعوام الدراسية</option>
@@ -531,7 +581,7 @@ function Redemptions() {
     <div>
       <div className="mb-3 flex flex-wrap gap-2">
         {[["pending", "قيد المراجعة"], ["approved", "مقبول"], ["delivered", "تم التسليم"], ["rejected", "مرفوض"], ["all", "الكل"]].map(([k, l]) => (
-          <button key={k} onClick={() => setFilter(k)} className={`rounded-xl px-3 py-1.5 text-sm font-bold ${filter === k ? "bg-secondary text-secondary-foreground" : "bg-card"}`}>
+          <button key={k} onClick={() => setFilter(k)} className={`rounded-xl px-3 py-1.5 text-sm font-bold ${filter === k ? "bg-secondary text-secondary-foreground" : "bg-muted"}`}>
             {l} ({k === "all" ? data?.length ?? 0 : data?.filter((r) => r.status === k).length ?? 0})
           </button>
         ))}
@@ -699,15 +749,15 @@ function Notifications() {
   const [selected, setSelected] = useState<string | null>(null);
   const [item, setItem] = useState(null);
   const { data } = useQuery({ queryKey: ["admin-notif"], queryFn: async () => (await supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(100)).data ?? [] });
-const { data: allSuggestions } = useQuery({
-  queryKey: ["admin-all-suggestions"],
-  queryFn: async () => (
-    await supabase.from("suggestions").select(`
-      id, body, images, audio_url, video_url, reply, reply_by, created_at, user_id,
-      profiles:user_id(full_name, avatar, account_type)
-    `).order("created_at", { ascending: false })
-  ).data ?? []
-});
+  const { data: allSuggestions } = useQuery({
+    queryKey: ["admin-all-suggestions"],
+    queryFn: async () => (
+      await supabase.from("suggestions").select(`
+        id, body, images, audio_url, video_url, reply, reply_by, created_at, user_id,
+        profiles:user_id(full_name, avatar, account_type)
+      `).order("created_at", { ascending: false })
+    ).data ?? []
+  });
 
   const { data: preps } = useQuery({ queryKey: ["notif-prep-status"], queryFn: async () => (await supabase.rpc("admin_prep_status", { _offset: 0 })).data ?? [] });
   const { data: memberAbsence } = useQuery({ queryKey: ["notif-member-absence"], queryFn: async () => (await supabase.rpc("admin_absence_by_type", { _offset: 0, _type: "member" })).data ?? [] });
@@ -717,9 +767,8 @@ const { data: allSuggestions } = useQuery({
     { key: "prep", icon: "📘", label: "تحضير الخدام", rows: (data ?? []).filter((n) => n.kind === "prep") },
     { key: "visitation", icon: "📞", label: "افتقاد الخدام للمخدومين", rows: (data ?? []).filter((n) => n.kind === "visitation") },
     { key: "activity", icon: "✅", label: "أنشطة المخدومين", rows: (data ?? []).filter((n) => n.kind === "activity") },
-        { key: "member_suggestions", icon: "💡", label: "اقتراحات المخدومين", rows: (allSuggestions ?? []).filter((s) => s.profiles?.account_type !== "servant") },
+    { key: "member_suggestions", icon: "💡", label: "اقتراحات المخدومين", rows: (allSuggestions ?? []).filter((s) => s.profiles?.account_type !== "servant") },
     { key: "servant_suggestions", icon: "💡", label: "اقتراحات الخدام", rows: (allSuggestions ?? []).filter((s) => s.profiles?.account_type === "servant") },
- 
     { key: "signup", icon: "📝", label: "طلبات التسجيل الجديدة", rows: (data ?? []).filter((n) => n.kind === "signup") },
     { key: "servant_absence", icon: "🚷", label: "غياب الخدام", rows: (servantAbsence ?? []).map((r) => ({ id: `sa-${r.id}`, message: `${r.full_name} غائب هذا الأسبوع`, read: false, created_at: new Date().toISOString(), synthetic: true })) },
     { key: "member_absence", icon: "🚫", label: "غياب المخدومين", rows: (memberAbsence ?? []).map((r) => ({ id: `ma-${r.id}`, message: `${r.full_name} · ${r.academic_year ?? "بدون مرحلة"}`, read: false, created_at: new Date().toISOString(), synthetic: true })) },
@@ -729,7 +778,6 @@ const { data: allSuggestions } = useQuery({
   const openCategory = async (key: string) => {
     setSelected(key);
     if (["prep", "visitation", "activity", "signup", "member_suggestions", "servant_suggestions"].includes(key)) {
-
       await supabase.from("notifications").update({ read: true }).eq("kind", key).eq("read", false);
       qc.invalidateQueries({ queryKey: ["admin-notif"] });
       qc.invalidateQueries({ queryKey: ["unread"] });
@@ -737,13 +785,13 @@ const { data: allSuggestions } = useQuery({
   };
   return (
     <div className="space-y-4">
-      <h2 className="text-2xl font-extrabold">التنبيهات حسب النوع</h2>
+      <h2 className="text-xl font-extrabold">التنبيهات حسب النوع</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {categories.map((c) => {
           const unread = c.rows.filter((r) => !r.read).length;
-          return <button key={c.key} onClick={() => openCategory(c.key)} className="pop relative min-h-32 rounded-2xl border-2 border-border bg-card p-4 text-center transition hover:border-primary hover:bg-muted">
-            <span className="block text-4xl" aria-hidden="true">{c.icon}</span>
-            <span className="mt-2 block text-sm font-extrabold">{c.label}</span>
+          return <button key={c.key} onClick={() => openCategory(c.key)} className="pop relative min-h-28 rounded-2xl border-2 border-border bg-card p-3 text-center transition hover:border-primary hover:bg-muted">
+            <span className="block text-3xl" aria-hidden="true">{c.icon}</span>
+            <span className="mt-1.5 block text-xs font-extrabold sm:text-sm">{c.label}</span>
             <span className="mt-1 block text-xs text-muted-foreground">{c.rows.length} تنبيه</span>
             {!!unread && <Dot n={unread} />}
           </button>;
@@ -753,13 +801,13 @@ const { data: allSuggestions } = useQuery({
         <DialogHeader><DialogTitle>{active?.icon} {active?.label}</DialogTitle></DialogHeader>
         <div className="max-h-[65vh] space-y-2 overflow-y-auto">
           {!active?.rows.length && <p className="text-muted-foreground">لا توجد تنبيهات في هذا القسم.</p>}
-          {active?.rows.map((n) => <div key={n.id} role="button" onClick={() => setItem(n)} className="cursor-pointer rounded-xl bg-muted p-3 text-sm hover:ring-2 hover:ring-primary"><div className="font-bold">{n.message}</div>{!n.synthetic && <div className="mt-1 text-[11px] text-muted-foreground">{new Date(n.created_at).toLocaleString("ar-EG", { timeZone: "Africa/Cairo" })}</div>}</div>)}
+          {active?.rows.map((n) => <div key={n.id} role="button" onClick={() => setItem(n)} className="cursor-pointer rounded-xl bg-muted p-3 text-sm hover:ring-2 hover:ring-primary"><div className="font-bold">{n.message ?? n.body}</div>{!n.synthetic && <div className="mt-1 text-[11px] text-muted-foreground">{new Date(n.created_at).toLocaleString("ar-EG", { timeZone: "Africa/Cairo" })}</div>}</div>)}
         </div>
       </DialogContent></Dialog>
       {item?.kind === "suggestion" && item.ref_id ? <SuggestionDetail id={item.ref_id} onClose={() => setItem(null)} /> : item?.kind === "prep" && item.ref_id ? <PrepDetail id={item.ref_id} onClose={() => setItem(null)} /> : (
         <Dialog open={!!item} onOpenChange={(o) => !o && setItem(null)}><DialogContent>
           <DialogHeader><DialogTitle>{active?.icon} تفاصيل التنبيه</DialogTitle></DialogHeader>
-          <p className="whitespace-pre-wrap leading-7">{item?.message}</p>
+          <p className="whitespace-pre-wrap leading-7">{item?.message ?? item?.body}</p>
           {item && !item.synthetic && <div className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("ar-EG", { timeZone: "Africa/Cairo" })}</div>}
           {item?.synthetic && <p className="text-xs text-muted-foreground">تنبيه أسبوعي محسوب من بيانات هذا الأسبوع — التفاصيل الكاملة في تبويب «الحضور والغياب الأسبوعي» أو «الخدام والافتقاد».</p>}
         </DialogContent></Dialog>
@@ -1101,7 +1149,7 @@ function AdminQuizzes() {
 
 function WeekPicker({ off, setOff }: { off: number; setOff: (n: number) => void }) {
   return <div className="flex gap-2">{[["0", "هذا الأسبوع"], ["1", "الأسبوع الماضي"], ["2", "منذ أسبوعين"]].map(([k, l]) => (
-    <button key={k} onClick={() => setOff(+k)} className={`rounded-xl px-3 py-1.5 text-sm font-bold ${off === +k ? "bg-secondary text-secondary-foreground" : "bg-card"}`}>{l}</button>))}</div>;
+    <button key={k} onClick={() => setOff(+k)} className={`rounded-xl px-3 py-1.5 text-sm font-bold ${off === +k ? "bg-secondary text-secondary-foreground" : "bg-muted"}`}>{l}</button>))}</div>;
 }
 
 function ServantsTab() {
@@ -1131,7 +1179,7 @@ function ServantsTab() {
       {!preps?.length && <p className="text-muted-foreground">لا يوجد خدام معتمدون بعد. الخادم يسجّل من صفحة الدخول «خادم» ثم توافق عليه من «طلبات التسجيل».</p>}
       <div id="servant-preps" className="grid scroll-mt-4 gap-3 md:grid-cols-2">{preps?.map((p) => (
         <div key={p.user_id} role="button" tabIndex={0} onClick={() => p.submitted && setPrep(p)} className={`${card} cursor-pointer text-right ${p.submitted ? "hover:border-primary" : "ring-2 ring-destructive"}`}>
-          <div className="flex items-center justify-between"><button onClick={() => setArch({ id: p.user_id, name: p.full_name })} className="font-bold text-primary hover:underline" title="أرشيف التحضيرات">📘 {p.full_name}</button>
+          <div className="flex items-center justify-between"><button onClick={(e) => { e.stopPropagation(); setArch({ id: p.user_id, name: p.full_name }); }} className="font-bold text-primary hover:underline" title="أرشيف التحضيرات">📘 {p.full_name}</button>
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${p.submitted ? "bg-accent text-accent-foreground" : "bg-destructive text-destructive-foreground"}`}>{p.submitted ? "✓ أرسل التحضير" : "✗ لم يرسل"}</span></div>
           <div className="mt-1 text-xs text-muted-foreground">افتقد {p.visits} مخدوم{p.submitted_at && ` · ${new Date(p.submitted_at).toLocaleString("ar-EG")}`}</div>
           {p.notes && <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm">{p.notes}</p>}
