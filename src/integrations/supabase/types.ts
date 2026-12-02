@@ -28,6 +28,7 @@ export type Database = {
           week: number
           year: number
         }
+        ComputedFields: never
         Insert: {
           activity: string
           admin_note?: string | null
@@ -72,6 +73,7 @@ export type Database = {
           points: number
           sort: number
         }
+        ComputedFields: never
         Insert: {
           emoji: string
           key: string
@@ -95,6 +97,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           can_view_contacts?: boolean
           is_owner?: boolean
@@ -116,6 +119,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           announcement_id: string
           created_at?: string
@@ -150,6 +154,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -183,6 +188,7 @@ export type Database = {
           name: string
           threshold: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -208,6 +214,7 @@ export type Database = {
           id: string
           member_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_id: string
           created_at?: string
@@ -233,6 +240,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attendance_date?: string
           created_at?: string
@@ -274,6 +282,7 @@ export type Database = {
           points: number
           reading_date: string
         }
+        ComputedFields: never
         Insert: {
           book_name: string
           book_nr: number
@@ -307,6 +316,7 @@ export type Database = {
           name: string
           stock: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           cost?: number
@@ -341,6 +351,7 @@ export type Database = {
           ref_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           announcement_id?: string | null
           created_at?: string
@@ -390,6 +401,7 @@ export type Database = {
           read: boolean
           ref_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           created_at?: string
@@ -420,6 +432,7 @@ export type Database = {
           reason: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_id?: string | null
           amount: number
@@ -457,6 +470,7 @@ export type Database = {
           staff_notes: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           academic_year?: string | null
           account_type?: string
@@ -501,6 +515,7 @@ export type Database = {
           quiz_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           choice: number
           correct: boolean
@@ -530,6 +545,7 @@ export type Database = {
           score: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -567,6 +583,7 @@ export type Database = {
           quiz_id: string
           sort: number
         }
+        ComputedFields: never
         Insert: {
           correct: number
           id?: string
@@ -611,6 +628,7 @@ export type Database = {
           status: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           closes_at?: string | null
           created_at?: string
@@ -646,6 +664,7 @@ export type Database = {
           reading_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -679,6 +698,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           cost: number
@@ -716,6 +736,7 @@ export type Database = {
           servant_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -737,6 +758,7 @@ export type Database = {
           mentee_id: string
           servant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -781,6 +803,7 @@ export type Database = {
           video_url: string | null
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           audio_url?: string | null
           created_at?: string
@@ -830,6 +853,7 @@ export type Database = {
           title: string
           week_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_servant_id?: string | null
           created_at?: string
@@ -883,6 +907,7 @@ export type Database = {
           service_date: string
           week_no: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -910,6 +935,7 @@ export type Database = {
           label: string | null
           start_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date: string
@@ -940,6 +966,7 @@ export type Database = {
           user_id: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           activity_type: string
           created_at?: string
@@ -988,6 +1015,7 @@ export type Database = {
           user_id: string
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           audio_url?: string | null
           body: string
@@ -1041,6 +1069,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1063,6 +1092,7 @@ export type Database = {
           servant_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1120,7 +1150,7 @@ export type Database = {
         Returns: string
       }
       admin_members: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           academic_year: string
           avatar: string
@@ -1147,7 +1177,10 @@ export type Database = {
           visits: number
         }[]
       }
-      admin_promote_academic_years: { Args: never; Returns: undefined }
+      admin_promote_academic_years: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       admin_quiz_results: {
         Args: { _quiz: string }
         Returns: {
@@ -1182,7 +1215,7 @@ export type Database = {
         }[]
       }
       admin_servants: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           birth_date: string
           created_at: string
@@ -1290,7 +1323,7 @@ export type Database = {
           person_id: string
         }[]
       }
-      get_my_unread_count: { Args: never; Returns: number }
+      get_my_unread_count: { Args: Record<PropertyKey, never>; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1306,7 +1339,7 @@ export type Database = {
       is_owner: { Args: { _uid: string }; Returns: boolean }
       is_servant: { Args: { _uid: string }; Returns: boolean }
       leaderboard: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar: string
           full_name: string
@@ -1315,7 +1348,7 @@ export type Database = {
         }[]
       }
       leaderboard_years: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           academic_year: string
           avatar: string
@@ -1325,7 +1358,10 @@ export type Database = {
           points: number
         }[]
       }
-      mark_servant_attendance: { Args: never; Returns: string }
+      mark_servant_attendance: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       member_visit_history: {
         Args: { _member: string }
         Returns: {
@@ -1337,7 +1373,7 @@ export type Database = {
         }[]
       }
       my_contact: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           address: string
           birth_date: string
@@ -1345,21 +1381,21 @@ export type Database = {
         }[]
       }
       my_deductions: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           amount: number
           created_at: string
           reason: string
         }[]
       }
-      my_permissions: { Args: never; Returns: Json }
-      my_stats: { Args: never; Returns: Json }
+      my_permissions: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       notify_missing_preparations: {
         Args: { _offset?: number }
         Returns: number
       }
       owner_list_staff: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar: string
           can_view_contacts: boolean
@@ -1374,9 +1410,12 @@ export type Database = {
         Returns: undefined
       }
       points_of: { Args: { _uid: string }; Returns: number }
-      promote_academic_years: { Args: never; Returns: undefined }
+      promote_academic_years: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       quiz_league: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           academic_year: string
           avatar: string
@@ -1420,8 +1459,17 @@ export type Database = {
         Returns: undefined
       }
       redeem_gift: { Args: { _gift_id: string }; Returns: undefined }
+      register_church_fast: {
+        Args: {
+          _day_of_fast: number
+          _fast_id: string
+          _fast_name: string
+          _points: number
+        }
+        Returns: undefined
+      }
       servant_members: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           academic_year: string
           active_this_week: boolean
@@ -1481,7 +1529,7 @@ export type Database = {
         Returns: undefined
       }
       signup_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           announcement_id: string
           n: number
@@ -1549,7 +1597,7 @@ export type Database = {
         }[]
       }
       visit_archive: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           academic_year: string
           created_at: string
