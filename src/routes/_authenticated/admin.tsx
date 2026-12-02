@@ -39,7 +39,6 @@ function useMembers() {
   });
 }
 
-// تعريف التبويبات مع فصل الأيقونة والنص وتخصيص لون مميز لكل تبويب
 const TABS = [
   { key: "summary", icon: "📊", label: "الملخص الأسبوعي", color: "border-blue-400 bg-blue-50/90 text-blue-950 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-100" },
   { key: "announcements", icon: "📣", label: "الإعلانات", color: "border-rose-400 bg-rose-50/90 text-rose-950 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-100" },
@@ -61,20 +60,79 @@ const TABS = [
 ] as const;
 
 type Tab = (typeof TABS)[number]["key"];
+const SEEN_TABS_KEY = "admin_seen_tabs_v1";
+
+function loadSeenTabs(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_TABS_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
 
 function Admin() {
   const { data: me, isLoading } = useMe();
-  // التبويب يكون null في البداية وتُفتح شاشته داخل Dialog عند الضغط عليه
   const [activeTab, setActiveTab] = useState<Tab | null>(null);
+  const [seenMap, setSeenMap] = useState<Record<string, string>>(() => loadSeenTabs());
   const qc = useQueryClient();
 
-  const { data: unread } = useQuery({
+  const { data: unreadNotifs } = useQuery({
     queryKey: ["unread"],
     enabled: !!me?.isAdmin,
     queryFn: async () => (await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("read", false)).count ?? 0,
   });
-  const { data: pending } = useMembers();
+
+  const { data: pendingMembers } = useMembers();
   const { data: perms } = usePerms();
+
+  // عدادات إضافية لكل تبويب حتى تظهر الإشعارات/العناصر غير المفتوحة ولا تختفي إلا بفتح التبويب
+  const { data: pendingRedeemCount } = useQuery({
+    queryKey: ["tab-badge-redeem"],
+    enabled: !!me?.isAdmin,
+    queryFn: async () => (await supabase.from("redemptions").select("id", { count: "exact", head: true }).eq("status", "pending")).count ?? 0,
+  });
+
+  const { data: pendingQuizzesCount } = useQuery({
+    queryKey: ["tab-badge-quiz"],
+    enabled: !!me?.isAdmin,
+    queryFn: async () => (await supabase.from("quizzes").select("id", { count: "exact", head: true }).eq("status", "pending")).count ?? 0,
+  });
+
+  const { data: recentActivitiesCount } = useQuery({
+    queryKey: ["tab-badge-activities"],
+    enabled: !!me?.isAdmin,
+    queryFn: async () => {
+      const since = seenMap["activities"] ?? new Date(Date.now() - 7 * 86400000).toISOString();
+      return (await supabase.from("activity_logs").select("id", { count: "exact", head: true }).gt("created_at", since)).count ?? 0;
+    },
+  });
+
+  const { data: recentAnnouncementsCount } = useQuery({
+    queryKey: ["tab-badge-announcements"],
+    enabled: !!me?.isAdmin,
+    queryFn: async () => {
+      const since = seenMap["announcements"] ?? new Date(Date.now() - 7 * 86400000).toISOString();
+      return (await supabase.from("announcements").select("id", { count: "exact", head: true }).gt("created_at", since)).count ?? 0;
+    },
+  });
+
+  const { data: recentAuditCount } = useQuery({
+    queryKey: ["tab-badge-audit"],
+    enabled: !!me?.isAdmin && !!perms?.owner,
+    queryFn: async () => {
+      const since = seenMap["audit"] ?? new Date(Date.now() - 7 * 86400000).toISOString();
+      return (await supabase.from("contact_access_log").select("id", { count: "exact", head: true }).gt("created_at", since)).count ?? 0;
+    },
+  });
+
+  const { data: approvedMembersCount } = useQuery({
+    queryKey: ["tab-badge-members"],
+    enabled: !!me?.isAdmin,
+    queryFn: async () => {
+      const since = seenMap["members"] ?? new Date(0).toISOString();
+      return (await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "approved").gt("created_at", since)).count ?? 0;
+    },
+  });
 
   useEffect(() => {
     if (!me?.isAdmin) return;
@@ -86,13 +144,58 @@ function Admin() {
     return () => { supabase.removeChannel(ch); };
   }, [me?.isAdmin, qc]);
 
+  const handleOpenTab = async (tabKey: Tab) => {
+    setActiveTab(tabKey);
+    const nowIso = new Date().toISOString();
+    const nextSeen = { ...seenMap, [tabKey]: nowIso };
+    setSeenMap(nextSeen);
+    try {
+      localStorage.setItem(SEEN_TABS_KEY, JSON.stringify(nextSeen));
+    } catch {}
+
+    // عند فتح مركز التنبيهات يتم تعليم التنبيهات كمقروءة وتصفير العداد
+    if (tabKey === "notif") {
+      await supabase.from("notifications").update({ read: true }).eq("read", false);
+      qc.invalidateQueries({ queryKey: ["unread"] });
+      qc.invalidateQueries({ queryKey: ["admin-notif"] });
+    }
+
+    // تحديث عدادات التبويبات المعتمدة على وقت آخر فتح
+    qc.invalidateQueries({ queryKey: [`tab-badge-${tabKey}`] });
+  };
+
   if (isLoading) return <div className="p-10 text-center">...</div>;
   if (!me?.isAdmin) return (
     <div className="p-10 text-center"><p>هذه الصفحة للمشرفين فقط.</p><Link to="/home" className="text-primary">رجوع</Link></div>
   );
 
   const ownerOnly = (k: string) => k === "audit" || k === "staff";
-  const pendingCount = pending?.filter((m) => m.status === "pending").length ?? 0;
+  const pendingRequestsCount = pendingMembers?.filter((m) => m.status === "pending").length ?? 0;
+
+  // حساب عدد الإشعارات/العناصر غير المفتوحة لكل تبويب (يظل ظاهراً حتى يتم فتح التبويب)
+  const tabBadgeCount = (key: Tab): number => {
+    switch (key) {
+      case "requests":
+        return pendingRequestsCount;
+      case "notif":
+        return unreadNotifs ?? 0;
+      case "redeem":
+        return pendingRedeemCount ?? 0;
+      case "quiz":
+        return pendingQuizzesCount ?? 0;
+      case "activities":
+        return recentActivitiesCount ?? 0;
+      case "announcements":
+        return recentAnnouncementsCount ?? 0;
+      case "audit":
+        return recentAuditCount ?? 0;
+      case "members":
+        return approvedMembersCount ?? 0;
+      default:
+        return 0;
+    }
+  };
+
   const visibleTabs = TABS.filter((t) => !ownerOnly(t.key) || perms?.owner);
   const currentTabObj = TABS.find((t) => t.key === activeTab);
 
@@ -100,41 +203,68 @@ function Admin() {
     <div className="stage-admin pb-12">
       <AppHeader stage="admin" name={me.profile?.full_name} avatar={me.profile?.avatar} isAdmin />
       <main className="mx-auto max-w-5xl px-3">
-        {/* الرأس */}
+        {/* الشريط العلوي: رجوع للصفحة الرئيسية + العنوان + أعياد الميلاد */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-extrabold sm:text-3xl">لوحة المشرف 🛠️</h1>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/home"
+              className="rounded-2xl border-2 border-border bg-card px-3 py-2 text-xs font-extrabold shadow-sm transition hover:bg-muted sm:text-sm"
+            >
+              🏠 الصفحة الرئيسية
+            </Link>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">لوحة المشرف 🛠️</h1>
+          </div>
           <BirthdaysButton />
         </div>
 
-        {/* شبكة التبويبات المنظمة والمضغوطة بـ 4 أعمدة في الموبايل و6 في الشاشات الكبيرة */}
+        {/* شبكة التبويبات المنظمة والمضغوطة مع اسم كامل وعداد غير مفتوح لكل تبويب */}
         <nav className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6">
-          {visibleTabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setActiveTab(t.key)}
-              className={`pop relative flex min-h-[82px] flex-col items-center justify-center rounded-2xl border-2 px-1.5 py-2 text-center shadow-sm transition-all active:scale-95 ${t.color}`}
-            >
-              <span className="mb-1 text-2xl leading-none sm:text-3xl" aria-hidden="true">
-                {t.icon}
-              </span>
-              <span className="w-full text-[11px] font-extrabold leading-tight sm:text-xs">
-                {t.label}
-              </span>
-              {t.key === "requests" && pendingCount > 0 && <Dot n={pendingCount} />}
-              {t.key === "notif" && !!unread && <Dot n={unread} />}
-            </button>
-          ))}
+          {visibleTabs.map((t) => {
+            const badge = tabBadgeCount(t.key);
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => handleOpenTab(t.key)}
+                className={`pop relative flex min-h-[82px] flex-col items-center justify-center rounded-2xl border-2 px-1.5 py-2 text-center shadow-sm transition-all active:scale-95 ${t.color}`}
+              >
+                <span className="mb-1 text-2xl leading-none sm:text-3xl" aria-hidden="true">
+                  {t.icon}
+                </span>
+                <span className="w-full text-[11px] font-extrabold leading-tight sm:text-xs">
+                  {t.label}
+                </span>
+                {badge > 0 && <Dot n={badge} />}
+              </button>
+            );
+          })}
         </nav>
 
-        {/* شاشة Dialog موحدة لكل التبويبات */}
+        {/* شاشة Dialog موحدة لكل التبويبات مع زر رجوع للرئيسية وزر إغلاق X */}
         <Dialog open={!!activeTab} onOpenChange={(open) => !open && setActiveTab(null)}>
-          <DialogContent className="flex max-h-[90vh] w-[95vw] max-w-5xl flex-col gap-0 overflow-hidden rounded-3xl p-0">
-            <DialogHeader className={`border-b px-5 py-3.5 text-right ${currentTabObj?.color ?? "bg-muted"}`}>
-              <DialogTitle className="flex items-center gap-2 text-xl font-extrabold">
+          <DialogContent className="flex max-h-[90vh] w-[95vw] max-w-5xl flex-col gap-0 overflow-hidden rounded-3xl p-0 [&>button]:hidden">
+            <DialogHeader className={`flex flex-row items-center justify-between gap-2 border-b px-4 py-3 text-right ${currentTabObj?.color ?? "bg-muted"}`}>
+              <DialogTitle className="flex items-center gap-2 text-lg font-extrabold sm:text-xl">
                 <span className="text-2xl">{currentTabObj?.icon}</span>
                 <span>{currentTabObj?.label}</span>
               </DialogTitle>
+              <div className="flex items-center gap-1.5">
+                <Link
+                  to="/home"
+                  onClick={() => setActiveTab(null)}
+                  className="rounded-xl bg-background/85 px-2.5 py-1 text-xs font-extrabold text-foreground shadow-sm transition hover:bg-background"
+                >
+                  🏠 الرئيسية
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(null)}
+                  aria-label="إغلاق الشاشة"
+                  className="grid h-7 w-7 place-items-center rounded-xl bg-destructive text-xs font-extrabold text-destructive-foreground shadow-sm transition hover:opacity-90"
+                >
+                  ✕
+                </button>
+              </div>
             </DialogHeader>
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-5">
@@ -164,7 +294,11 @@ function Admin() {
 }
 
 function Dot({ n }: { n: number }) {
-  return <span className="absolute -left-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground shadow">{n}</span>;
+  return (
+    <span className="absolute -left-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground shadow">
+      {n}
+    </span>
+  );
 }
 const card = "rounded-3xl border-2 border-border bg-card p-4";
 const nameMap = (m?: Member[]) => Object.fromEntries((m ?? []).map((x) => [x.id, x]));
@@ -202,7 +336,7 @@ function Announcements() {
     }
     setForm(empty); setEditing(null); qc.invalidateQueries({ queryKey: ["admin-announcements"] }); qc.invalidateQueries({ queryKey: ["announcements"] });
   };
-  const edit = (item: { id: string; title: string; body: string; event_date: string | null; published: boolean }) => {
+  const edit = (item: { id: string; title: string; body: string; event_date: string | null; published: boolean; image_url?: string | null }) => {
     setEditing(item.id); setForm({ title: item.title, body: item.body, event_date: item.event_date ?? "", published: item.published, image_url: item.image_url ?? "" });
   };
   const toggle = async (id: string, published: boolean) => {
