@@ -261,7 +261,7 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
 
       // تشغيل تأثير الاحتفال
       if (typeof triggerCheerEffect === "function") {
-        triggerCheerEffect();
+        triggerCheerEffect({ type: "fast", points: earnedPoints });
       }
       toast.success(`ربنا يقبل صومك! تم تسجيل بدء "${fast.name}" وحصلت على ${earnedPoints} نقطة 🎉`);
     } catch (err) {
@@ -391,7 +391,7 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
               <div className="pt-2 border-t border-border/50 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
                   <Award className="w-4 h-4" />
-                  <span>{isJoined ? `حصلت على ${joinedFasts[fast.id].points} نقطة` : `+${potentialPoints} نقطة`}</span>
+                  <span>{isJoined ? `حصلت على ${joinedFasts[fast.id]?.points ?? 0} نقطة` : `+${potentialPoints} نقطة`}</span>
                 </div>
 
                 {isJoined ? (

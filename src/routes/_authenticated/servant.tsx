@@ -147,19 +147,7 @@ function ServantPage() {
       case "monthly":
         return <MonthlyProgram userId={me.user.id} isAdmin={me.isAdmin} />;
       case "bday":
-  return <Birthdays />;
-
-          <div className={`${card} space-y-4 text-center`}>
-            <div className="text-5xl">🎂</div>
-            <h3 className="text-xl font-extrabold">أعياد الميلاد</h3>
-            <p className="text-sm text-muted-foreground">
-              استعرض مناسبات أعياد الميلاد للخدام والمخدومين وابعث التهنئة بسهولة.
-            </p>
-            <div className="flex justify-center pt-2">
-              <BirthdaysButton />
-            </div>
-          </div>
-        );
+        return <Birthdays />;
       default:
         return null;
     }
