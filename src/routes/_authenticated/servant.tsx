@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { generateQuizDraft } from "@/lib/quiz-ai.functions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppHeader } from "@/components/AppHeader";
@@ -50,19 +50,92 @@ export const Route = createFileRoute("/_authenticated/servant")({
 
 const card = "pop float-in rounded-3xl border-2 border-border bg-card p-5";
 
+// تعريف التبويبات مع ألوان مميزة لكل تبويب
 const SERVANT_TABS = [
-  ["prep", "📘", "تحضير الخادم"],
-  ["attendance", "📋", "الحضور والغياب"],
-  ["suggest", "💡", "الاقتراحات"],
-  ["fasts", "🐟", "أصوام الكنيسة"],
-  ["ai_quiz", "🤖", "توليد مسابقات"],
-  ["preparch", "📚", "أرشيف التحضير"],
-  ["monthly", "🗓️", "برنامج الشهر"],
-  ["mentees", "👥", "مخدوميني"],
-  ["spiritual", "🙏", "حياتي الروحية"],
-  ["visitarch", "🗂️", "أرشيف الافتقاد"],
-  ["read", "📖", "قراءات يومية"],
-  ["bday", "🎂", "أعياد الميلاد"],
+  {
+    key: "prep",
+    icon: "📘",
+    label: "تحضير الخادم",
+    colorClass: "border-sky-500/50 bg-sky-500/10 text-sky-900 dark:text-sky-100 hover:bg-sky-500/20",
+    activeClass: "border-sky-600 bg-sky-600 text-white shadow-md",
+  },
+  {
+    key: "attendance",
+    icon: "📋",
+    label: "الحضور والغياب",
+    colorClass: "border-emerald-500/50 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100 hover:bg-emerald-500/20",
+    activeClass: "border-emerald-600 bg-emerald-600 text-white shadow-md",
+  },
+  {
+    key: "suggest",
+    icon: "💡",
+    label: "الاقتراحات",
+    colorClass: "border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-100 hover:bg-amber-500/20",
+    activeClass: "border-amber-600 bg-amber-600 text-white shadow-md",
+  },
+  {
+    key: "fasts",
+    icon: "🐟",
+    label: "أصوام الكنيسة",
+    colorClass: "border-indigo-500/50 bg-indigo-500/10 text-indigo-900 dark:text-indigo-100 hover:bg-indigo-500/20",
+    activeClass: "border-indigo-600 bg-indigo-600 text-white shadow-md",
+  },
+  {
+    key: "ai_quiz",
+    icon: "🤖",
+    label: "توليد مسابقات",
+    colorClass: "border-purple-500/50 bg-purple-500/10 text-purple-900 dark:text-purple-100 hover:bg-purple-500/20",
+    activeClass: "border-purple-600 bg-purple-600 text-white shadow-md",
+  },
+  {
+    key: "preparch",
+    icon: "📚",
+    label: "أرشيف التحضير",
+    colorClass: "border-teal-500/50 bg-teal-500/10 text-teal-900 dark:text-teal-100 hover:bg-teal-500/20",
+    activeClass: "border-teal-600 bg-teal-600 text-white shadow-md",
+  },
+  {
+    key: "monthly",
+    icon: "🗓️",
+    label: "برنامج الشهر",
+    colorClass: "border-orange-500/50 bg-orange-500/10 text-orange-900 dark:text-orange-100 hover:bg-orange-500/20",
+    activeClass: "border-orange-600 bg-orange-600 text-white shadow-md",
+  },
+  {
+    key: "mentees",
+    icon: "👥",
+    label: "مخدوميني",
+    colorClass: "border-blue-500/50 bg-blue-500/10 text-blue-900 dark:text-blue-100 hover:bg-blue-500/20",
+    activeClass: "border-blue-600 bg-blue-600 text-white shadow-md",
+  },
+  {
+    key: "spiritual",
+    icon: "🙏",
+    label: "حياتي الروحية",
+    colorClass: "border-rose-500/50 bg-rose-500/10 text-rose-900 dark:text-rose-100 hover:bg-rose-500/20",
+    activeClass: "border-rose-600 bg-rose-600 text-white shadow-md",
+  },
+  {
+    key: "visitarch",
+    icon: "🗂️",
+    label: "أرشيف الافتقاد",
+    colorClass: "border-cyan-500/50 bg-cyan-500/10 text-cyan-900 dark:text-cyan-100 hover:bg-cyan-500/20",
+    activeClass: "border-cyan-600 bg-cyan-600 text-white shadow-md",
+  },
+  {
+    key: "read",
+    icon: "📖",
+    label: "قراءات يومية",
+    colorClass: "border-lime-500/50 bg-lime-500/10 text-lime-900 dark:text-lime-100 hover:bg-lime-500/20",
+    activeClass: "border-lime-600 bg-lime-600 text-white shadow-md",
+  },
+  {
+    key: "bday",
+    icon: "🎂",
+    label: "أعياد الميلاد",
+    colorClass: "border-pink-500/50 bg-pink-500/10 text-pink-900 dark:text-pink-100 hover:bg-pink-500/20",
+    activeClass: "border-pink-600 bg-pink-600 text-white shadow-md",
+  },
 ] as const;
 
 export interface AbsentPerson {
@@ -78,7 +151,6 @@ function formatWhatsAppLink(phone?: string | null) {
   if (!phone) return null;
   const digits = phone.replace(/\D/g, "");
   if (!digits) return null;
-  // تحويل الرقم المصري (01xxxxxxxxx) إلى الصيغة الدولية (+201xxxxxxxxx)
   const intl = digits.startsWith("0") ? "2" + digits : digits.startsWith("2") ? digits : "20" + digits;
   return `https://wa.me/${intl}`;
 }
@@ -87,30 +159,207 @@ function ServantPage() {
   const { data: me, isLoading } = useMe();
   const [activeTab, setActiveTab] = useState<string | null>(null);
 
-  const currentTabMeta = useMemo(
-    () => SERVANT_TABS.find(([key]) => key === activeTab) ?? null,
-    [activeTab]
+  // حالة كتم/تشغيل الصوت الترحيبي (محفوظة في localStorage)
+  const [voiceMuted, setVoiceMuted] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("servant_welcome_voice_muted") === "true";
+  });
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const welcomedSessionRef = useRef(false);
+
+  // سجل ما تم فتحه من إشعارات التبويبات حتى لا تختفي الشارة إلا بعد فتح التبويب
+  const [seenSignatures, setSeenSignatures] = useState<Record<string, string>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      return JSON.parse(localStorage.getItem("servant_tabs_seen_signatures") || "{}");
+    } catch {
+      return {};
+    }
+  });
+
+  const weekStart = useMemo(() => fridayOf(cairoDate(new Date())), []);
+
+  // جلب بيانات حية لحساب الإشعارات غير المفتوحة فوق التبويبات
+  const { data: tabAlertsData } = useQuery({
+    queryKey: ["servant-tab-badges", me?.user?.id, weekStart],
+    enabled: Boolean(me?.user?.id),
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const uid = me!.user.id;
+      const today = cairoDate(new Date());
+      const monthDay = today.slice(5); // MM-DD
+
+      const [weekPrepsRes, myQuizzesRes, birthdaysRes, pendingSuggRes] = await Promise.all([
+        supabase.rpc("servant_week_preps", { _week: weekStart }),
+        supabase
+          .from("quizzes")
+          .select("id, status, updated_at")
+          .eq("created_by", uid)
+          .in("status", ["published", "rejected"]),
+        supabase
+          .from("profiles")
+          .select("id, birth_date")
+          .not("birth_date", "is", null),
+        supabase
+          .from("suggestions")
+          .select("id, created_at")
+          .order("created_at", { ascending: false })
+          .limit(20),
+      ]);
+
+      const othersPreps = (weekPrepsRes.data ?? []).filter((x: any) => x.user_id !== uid);
+      const reviewedQuizzes = myQuizzesRes.data ?? [];
+      const todayBdays = (birthdaysRes.data ?? []).filter(
+        (b: any) => typeof b.birth_date === "string" && b.birth_date.slice(5, 10) === monthDay
+      );
+      const recentSuggestions = pendingSuggRes.data ?? [];
+
+      return {
+        prep: {
+          count: othersPreps.length,
+          signature: othersPreps.map((x: any) => `${x.user_id}:${x.updated_at}`).join("|"),
+        },
+        ai_quiz: {
+          count: reviewedQuizzes.length,
+          signature: reviewedQuizzes.map((q: any) => `${q.id}:${q.status}`).join("|"),
+        },
+        bday: {
+          count: todayBdays.length,
+          signature: `${today}:${todayBdays.map((b: any) => b.id).join(",")}`,
+        },
+        suggest: {
+          count: recentSuggestions.length,
+          signature: recentSuggestions.map((s: any) => s.id).join(","),
+        },
+      };
+    },
+  });
+
+  // حساب عدد الإشعارات غير المفتوحة لكل تبويب
+  const unreadTabCounts = useMemo(() => {
+    const result: Record<string, number> = {};
+    if (!tabAlertsData) return result;
+
+    (Object.keys(tabAlertsData) as Array<keyof typeof tabAlertsData>).forEach((tabKey) => {
+      const info = tabAlertsData[tabKey];
+      if (!info || info.count <= 0 || !info.signature) {
+        result[tabKey] = 0;
+        return;
+      }
+      // لا يختفي الرقم إلا إذا فتح الخادم التبويب بعد وصول هذا التحديث
+      if (seenSignatures[tabKey] === info.signature) {
+        result[tabKey] = 0;
+      } else {
+        result[tabKey] = info.count;
+      }
+    });
+
+    return result;
+  }, [tabAlertsData, seenSignatures]);
+
+  // دالة فتح التبويب وتصفير إشعاره بعد الفتح فقط
+  const handleOpenTab = useCallback(
+    (tabKey: string) => {
+      setActiveTab(tabKey);
+      const currentSig = (tabAlertsData as any)?.[tabKey]?.signature;
+      if (currentSig) {
+        setSeenSignatures((prev) => {
+          const next = { ...prev, [tabKey]: currentSig };
+          try {
+            localStorage.setItem("servant_tabs_seen_signatures", JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+      }
+    },
+    [tabAlertsData]
   );
 
-  // منع تمرير الصفحة الخلفية وإغلاق التبويب بزر Escape
-  useEffect(() => {
-    if (!activeTab) return;
+  // دالة تشغيل الرسالة الصوتية الترحيبية حسب الوقت (صباحاً / مساءً)
+  const speakWelcomeMessage = useCallback(
+    (force = false) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      if (voiceMuted && !force) return;
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+      const fullName = me?.profile?.full_name?.trim() || "خادمنا المبارك";
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? "صباح الخير" : "مساء الخير";
+      const text = `${greeting} يا ${fullName}، اخدموا الرب بفرح`;
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setActiveTab(null);
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "ar-EG";
+        utterance.rate = 0.96;
+        utterance.pitch = 1.02;
+
+        const voices = window.speechSynthesis.getVoices();
+        const arVoice =
+          voices.find((v) => v.lang.includes("ar-EG")) ||
+          voices.find((v) => v.lang.startsWith("ar"));
+        if (arVoice) utterance.voice = arVoice;
+
+        utterance.onstart = () => setIsSpeaking(true);
+        utterance.onend = () => setIsSpeaking(false);
+        utterance.onerror = () => setIsSpeaking(false);
+
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        setIsSpeaking(false);
       }
-    };
+    },
+    [me?.profile?.full_name, voiceMuted]
+  );
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
+  // تشغيل الترحيب الصوتي عند دخول الخادم للصفحة
+  useEffect(() => {
+    if (isLoading || !me?.profile || welcomedSessionRef.current) return;
+    const p = me.profile;
+    const allowed = me.isAdmin || (p?.account_type === "servant" && p?.status === "approved");
+    if (!allowed) return;
+
+    welcomedSessionRef.current = true;
+    if (voiceMuted) return;
+
+    const timer = setTimeout(() => {
+      speakWelcomeMessage(false);
+    }, 450);
+
+    // في حال منع المتصفح التشغيل التلقائي قبل أول نقرة، يعمل مع أول لمسة للشاشة
+    const unlockOnFirstInteraction = () => {
+      if (!voiceMuted && typeof window !== "undefined" && !window.speechSynthesis.speaking) {
+        speakWelcomeMessage(false);
+      }
+      window.removeEventListener("pointerdown", unlockOnFirstInteraction);
     };
-  }, [activeTab]);
+    window.addEventListener("pointerdown", unlockOnFirstInteraction, { once: true });
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerdown", unlockOnFirstInteraction);
+    };
+  }, [isLoading, me, voiceMuted, speakWelcomeMessage]);
+
+  const toggleVoiceMute = () => {
+    setVoiceMuted((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("servant_welcome_voice_muted", String(next));
+      } catch {}
+      if (next && typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        setIsSpeaking(false);
+      } else if (!next) {
+        setTimeout(() => speakWelcomeMessage(true), 100);
+      }
+      return next;
+    });
+  };
+
+  const currentTabMeta = useMemo(
+    () => SERVANT_TABS.find((t) => t.key === activeTab) ?? null,
+    [activeTab]
+  );
 
   if (isLoading || !me) return <div className="p-10 text-center font-bold">جاري التحميل...</div>;
 
@@ -171,40 +420,82 @@ function ServantPage() {
           </div>
         ) : (
           <>
-            <div className="rounded-3xl bg-gradient-to-l from-sky/40 via-card to-card p-5 pop float-in">
-              <div className="text-sm font-bold text-sky">أهلا يا خادم 🙏</div>
+            {/* مربع ترحيب مدمج ومصغّر بالآية المطلوبة + زر السماعة للتحكم في الصوت */}
+            <div className="flex items-center justify-between gap-2 rounded-2xl border border-sky/30 bg-gradient-to-l from-sky/25 via-card to-card px-3.5 py-2.5 shadow-xs pop float-in">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-sky">
+                  <span>✝️ «اخدموا الرب بفرح»</span>
+                  <span className="rounded-md bg-sky/15 px-1.5 py-0.5 text-[10px] font-bold">مز ٢: ١٠٠</span>
+                </div>
+                <h1 className="truncate text-lg font-extrabold leading-tight sm:text-xl mt-0.5">
+                  {p?.full_name}
+                </h1>
+              </div>
 
-              <h1 className="text-3xl font-extrabold">{p?.full_name}</h1>
-              <p className="text-sm text-muted-foreground">متابعة التحضير، الحضور والغياب الأسبوعي، الافتقاد، والتوجيهات المشتركة.</p>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {!voiceMuted && (
+                  <button
+                    type="button"
+                    onClick={() => speakWelcomeMessage(true)}
+                    title="إعادة تشغيل الترحيب الصوتي"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-background/80 text-xs transition hover:bg-muted active:scale-95"
+                  >
+                    🔁
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleVoiceMute}
+                  aria-label={voiceMuted ? "تشغيل الترحيب الصوتي" : "كتم الترحيب الصوتي"}
+                  title={voiceMuted ? "تشغيل الترحيب الصوتي" : "كتم الترحيب الصوتي"}
+                  className={`flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold transition active:scale-95 ${
+                    voiceMuted
+                      ? "border-border bg-muted text-muted-foreground"
+                      : isSpeaking
+                      ? "border-sky bg-sky text-primary-foreground animate-pulse"
+                      : "border-sky/40 bg-sky/15 text-sky hover:bg-sky/25"
+                  }`}
+                >
+                  <span className="text-sm">{voiceMuted ? "🔇" : "🔊"}</span>
+                  <span className="hidden sm:inline">{voiceMuted ? "مكتوم" : "الصوت"}</span>
+                </button>
+              </div>
             </div>
 
-            {/* تبويبات ثابتة في صفوف من 5 إلى 6 حسب حجم اسم التبويب، أسفل مربع أهلاً يا خادم وفوق لوحة الإعلانات */}
+            {/* شبكة التبويبات: 4 في السطر الواحد، أيقونات مصغرة، اسم كامل، لون مميز، وشارة إشعارات غير مقروءة */}
             <nav
               aria-label="أقسام الخادم"
-              className="mt-4 rounded-3xl border-2 border-border bg-card/90 p-3 shadow-sm pop float-in"
+              className="mt-3 rounded-2xl border-2 border-border bg-card/90 p-2 shadow-sm pop float-in"
             >
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-                {SERVANT_TABS.map(([k, icon, label]) => {
-                  const isLongLabel = label.length >= 12;
-                  const isSelected = activeTab === k;
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-4 md:grid-cols-6">
+                {SERVANT_TABS.map((tab) => {
+                  const isSelected = activeTab === tab.key;
+                  const unreadCount = unreadTabCounts[tab.key] || 0;
+
                   return (
                     <button
-                      key={k}
+                      key={tab.key}
                       type="button"
-                      onClick={() => setActiveTab(k)}
-                      className={`group flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-center transition ${
-                        isLongLabel ? "sm:col-span-2 md:col-span-2" : "col-span-1"
-                      } ${
-                        isSelected
-                          ? "border-sky bg-sky text-primary-foreground shadow-md pop"
-                          : "border-border bg-background text-foreground hover:border-sky/60 hover:bg-muted"
+                      onClick={() => handleOpenTab(tab.key)}
+                      className={`group relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition active:scale-95 ${
+                        isSelected ? tab.activeClass : tab.colorClass
                       }`}
                     >
-                      <span className="text-2xl leading-none transition-transform group-hover:scale-105">
-                        {icon}
+                      {/* رقم الإشعارات غير المفتوحة فوق التبويب — لا يختفي إلا بعد فتح التبويب */}
+                      {unreadCount > 0 && (
+                        <span
+                          aria-label={`${unreadCount} إشعارات غير مقروءة`}
+                          className="absolute -top-1.5 -left-1 z-10 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white shadow-sm ring-2 ring-card"
+                        >
+                          {unreadCount > 99 ? "+99" : unreadCount}
+                        </span>
+                      )}
+
+                      <span className="text-lg leading-none transition-transform group-hover:scale-110 sm:text-xl">
+                        {tab.icon}
                       </span>
-                      <span className="w-full break-words text-[11px] font-extrabold leading-snug sm:text-xs">
-                        {label}
+                      <span className="w-full whitespace-normal break-words text-[10px] font-extrabold leading-tight sm:text-[11px]">
+                        {tab.label}
                       </span>
                     </button>
                   );
@@ -212,64 +503,56 @@ function ServantPage() {
               </div>
             </nav>
 
-            <AnnouncementsBoard userId={me.user.id} />
-
-            {/* يظهر الإصحاح كاملًا هنا للخدام أيضًا */}
-            <div className="mt-4">
+            {/* قراءة اليوم المقررة بعد الأيقونات مباشرة وقبل تبويب الإعلانات */}
+            <div className="mt-3">
               <TodayReadingCard />
             </div>
 
-            {/* نافذة التبويب العلوية المنبثقة فوق الصفحة الحالية */}
-            {activeTab && (
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={currentTabMeta?.[2] || "نافذة التبويب"}
-                onClick={() => setActiveTab(null)}
-                className="fixed inset-0 z-50 flex flex-col bg-black/65 backdrop-blur-xs sm:items-center sm:justify-center sm:p-4"
+            <div className="mt-3">
+              <AnnouncementsBoard userId={me.user.id} />
+            </div>
+
+            {/* نظام الشاشة Dialog في كل تبويب مع زر رجوع للصفحة الرئيسية + علامة X */}
+            <Dialog open={Boolean(activeTab)} onOpenChange={(open) => !open && setActiveTab(null)}>
+              <DialogContent
+                showCloseButton={false}
+                className="flex h-[92dvh] w-[96vw] max-w-5xl flex-col gap-0 overflow-hidden rounded-3xl border-2 border-border bg-background p-0 shadow-2xl"
               >
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-background shadow-2xl pop sm:h-auto sm:max-h-[90vh] sm:rounded-3xl sm:border-2 sm:border-border"
-                >
-                  {/* شريط علوي ثابت باسم التبويب وزر رجوع + علامة X */}
-                  <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-2 border-border bg-card px-4 py-3.5 shadow-xs">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="text-2xl leading-none">{currentTabMeta?.[1] || "📌"}</span>
-                      <h2 className="truncate text-lg font-extrabold sm:text-xl">
-                        {currentTabMeta?.[2] || "التبويب"}
-                      </h2>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab(null)}
-                        className="flex items-center gap-1 rounded-xl border-2 border-border bg-muted px-3 py-1.5 text-xs font-extrabold text-foreground transition hover:bg-muted/80 active:scale-95 sm:text-sm"
-                      >
-                        <span>→</span>
-                        <span>رجوع</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab(null)}
-                        aria-label="إغلاق التبويب"
-                        title="إغلاق التبويب"
-                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-destructive text-sm font-black text-destructive-foreground shadow-xs transition hover:opacity-90 active:scale-95"
-                      >
-                        ✕
-                      </button>
-                    </div>
+                <DialogHeader className="sticky top-0 z-10 flex flex-row items-center justify-between gap-2 border-b-2 border-border bg-card px-4 py-3 text-right shadow-xs">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="text-xl leading-none">{currentTabMeta?.icon || "📌"}</span>
+                    <DialogTitle className="truncate text-base font-extrabold sm:text-lg">
+                      {currentTabMeta?.label || "التبويب"}
+                    </DialogTitle>
                   </div>
 
-                  {/* محتوى التبويب القابل للتمرير */}
-                  <div className="flex-1 overflow-y-auto p-4 sm:p-5">
-                    {renderTabContent(activeTab)}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab(null)}
+                      className="flex items-center gap-1 rounded-xl border border-border bg-muted px-2.5 py-1.5 text-xs font-extrabold text-foreground transition hover:bg-muted/80 active:scale-95"
+                    >
+                      <span>→</span>
+                      <span>رجوع للرئيسية</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab(null)}
+                      aria-label="إغلاق النافذة"
+                      title="إغلاق"
+                      className="flex h-8 w-8 items-center justify-center rounded-xl bg-destructive text-sm font-black text-destructive-foreground shadow-xs transition hover:opacity-90 active:scale-95"
+                    >
+                      ✕
+                    </button>
                   </div>
+                </DialogHeader>
+
+                <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">
+                  {activeTab && renderTabContent(activeTab)}
                 </div>
-              </div>
-            )}
+              </DialogContent>
+            </Dialog>
           </>
         )}
       </main>
@@ -293,7 +576,6 @@ function Prep({ userId }: { userId: string }) {
   const loadedRef = useRef(false);
   const weekStart = fridayOf(cairoDate(new Date()));
 
-  // جلب تحضير هذا الأسبوع للتحرير
   const { data: mine } = useQuery({
     queryKey: ["my-prep", userId, weekStart],
     queryFn: async () => {
@@ -875,7 +1157,6 @@ function DailyAttendanceSection() {
   const [pendingCount, setPendingCount] = useState<number>(() => getPendingAttendanceList().length);
   const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== "undefined" ? navigator.onLine : true);
 
-  // متابعة عودة الإنترنت والمزامنة التلقائية
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
@@ -910,7 +1191,7 @@ function DailyAttendanceSection() {
 
         if (profErr) throw profErr;
         profiles = profs || [];
-        cacheProfilesLocally(profiles); // حفظ نسخة للعمل بدون نت
+        cacheProfilesLocally(profiles);
 
         const { data: attRecs } = await supabase
           .from("daily_attendance")
@@ -953,8 +1234,6 @@ function DailyAttendanceSection() {
       });
 
       const listToUse = filtered.length > 0 ? filtered : allProfiles;
-
-      // دمج السجلات المسجلة بدون نت التي لم تُرفع بعد
       const pendingList = getPendingAttendanceList().filter((p) => p.attendance_date === date);
 
       return listToUse.map((m: any) => {
@@ -996,7 +1275,6 @@ function DailyAttendanceSection() {
   const handleStatusChange = async (personId: string, status: "present" | "absent", currentStatus: string | null) => {
     if (loadingPersons[personId] || currentStatus === status) return;
 
-    // في حالة انقطاع الإنترنت: حفظ محلياً وتحديث الواجهة مباشرة
     if (!navigator.onLine) {
       savePendingAttendanceLocally({
         person_id: personId,
@@ -1040,7 +1318,6 @@ function DailyAttendanceSection() {
   const handleClearAttendance = async (personId: string) => {
     if (loadingPersons[personId]) return;
 
-    // مسح من القائمة المحلية لو بدون نت
     if (!navigator.onLine) {
       removePendingAttendanceLocally(personId, date);
       setPendingCount(getPendingAttendanceList().length);
@@ -1090,7 +1367,6 @@ function DailyAttendanceSection() {
 
   return (
     <div className="space-y-4">
-      {/* شريط حالة العمل بدون نت والمزامنة */}
       {(!isOnline || pendingCount > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-amber-500/50 bg-amber-500/10 p-3 text-sm font-bold">
           <div className="flex items-center gap-2">
@@ -1200,7 +1476,7 @@ function DailyAttendanceSection() {
                         <button type="button" title="مسح الرصد" disabled={loadingPersons[item.person_id]} onClick={() => handleClearAttendance(item.person_id)} className="rounded-lg p-1.5 text-xs text-muted-foreground hover:bg-muted">↺</button>
                       )}
                     </div>
-                    {/* أزرار الاتصال وقوالب الواتساب السريعة بجوار كل اسم */}
+
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
                       <a
                         href={item.phone ? `tel:${item.phone}` : undefined}
@@ -1214,7 +1490,6 @@ function DailyAttendanceSection() {
 
                       {item.phone && (
                         <>
-                          {/* 1. قالب تذكير الخدمة (الخميس) */}
                           <a
                             href={buildWhatsAppUrl(item.phone, WHATSAPP_TEMPLATES.serviceReminder(item.full_name)) || "#"}
                             target="_blank"
@@ -1225,7 +1500,6 @@ function DailyAttendanceSection() {
                             🔔 تذكير
                           </a>
 
-                          {/* 2. قالب افتقاد الغياب (يتحول لبرتقالي نابض إذا كان مسجلاً غائباً) */}
                           <a
                             href={buildWhatsAppUrl(item.phone, WHATSAPP_TEMPLATES.absence(item.full_name)) || "#"}
                             target="_blank"
@@ -1240,7 +1514,6 @@ function DailyAttendanceSection() {
                             💬 افتقاد
                           </a>
 
-                          {/* 3. قالب عيد الميلاد */}
                           <a
                             href={buildWhatsAppUrl(item.phone, WHATSAPP_TEMPLATES.birthday(item.full_name)) || "#"}
                             target="_blank"
