@@ -56,84 +56,95 @@ const SERVANT_TABS = [
     key: "prep",
     icon: "📘",
     label: "تحضير الخادم",
-    colorClass: "border-sky-500/50 bg-sky-500/10 text-sky-900 dark:text-sky-100 hover:bg-sky-500/20",
+  colorClass: "border-sky-400 bg-sky-50/90 text-sky-950 hover:bg-sky-100",
+
     activeClass: "border-sky-600 bg-sky-600 text-white shadow-md",
   },
   {
     key: "attendance",
     icon: "📋",
     label: "الحضور والغياب",
-    colorClass: "border-emerald-500/50 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100 hover:bg-emerald-500/20",
+    colorClass: "border-emerald-400 bg-emerald-50/90 text-emerald-950 hover:bg-emerald-100",
+
     activeClass: "border-emerald-600 bg-emerald-600 text-white shadow-md",
   },
   {
     key: "suggest",
     icon: "💡",
     label: "الاقتراحات",
-    colorClass: "border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-100 hover:bg-amber-500/20",
+    colorClass: "border-amber-400 bg-amber-50/90 text-amber-950 hover:bg-amber-100",
+
     activeClass: "border-amber-600 bg-amber-600 text-white shadow-md",
   },
   {
     key: "fasts",
     icon: "🐟",
     label: "أصوام الكنيسة",
-    colorClass: "border-indigo-500/50 bg-indigo-500/10 text-indigo-900 dark:text-indigo-100 hover:bg-indigo-500/20",
+    colorClass: "border-indigo-400 bg-indigo-50/90 text-indigo-950 hover:bg-indigo-100",
+
     activeClass: "border-indigo-600 bg-indigo-600 text-white shadow-md",
   },
   {
     key: "ai_quiz",
     icon: "🤖",
     label: "توليد مسابقات",
-    colorClass: "border-purple-500/50 bg-purple-500/10 text-purple-900 dark:text-purple-100 hover:bg-purple-500/20",
+    colorClass: "border-purple-400 bg-purple-50/90 text-purple-950 hover:bg-purple-100",
+
     activeClass: "border-purple-600 bg-purple-600 text-white shadow-md",
   },
   {
     key: "preparch",
     icon: "📚",
     label: "أرشيف التحضير",
-    colorClass: "border-teal-500/50 bg-teal-500/10 text-teal-900 dark:text-teal-100 hover:bg-teal-500/20",
+    colorClass: "border-teal-400 bg-teal-50/90 text-teal-950 hover:bg-teal-100",
+
     activeClass: "border-teal-600 bg-teal-600 text-white shadow-md",
   },
   {
     key: "monthly",
     icon: "🗓️",
     label: "برنامج الشهر",
-    colorClass: "border-orange-500/50 bg-orange-500/10 text-orange-900 dark:text-orange-100 hover:bg-orange-500/20",
+    colorClass: "border-orange-400 bg-orange-50/90 text-orange-950 hover:bg-orange-100",
+
     activeClass: "border-orange-600 bg-orange-600 text-white shadow-md",
   },
   {
     key: "mentees",
     icon: "👥",
     label: "مخدوميني",
-    colorClass: "border-blue-500/50 bg-blue-500/10 text-blue-900 dark:text-blue-100 hover:bg-blue-500/20",
+   colorClass: "border-blue-400 bg-blue-50/90 text-blue-950 hover:bg-blue-100",
+
     activeClass: "border-blue-600 bg-blue-600 text-white shadow-md",
   },
   {
     key: "spiritual",
     icon: "🙏",
     label: "حياتي الروحية",
-    colorClass: "border-rose-500/50 bg-rose-500/10 text-rose-900 dark:text-rose-100 hover:bg-rose-500/20",
+    colorClass: "border-rose-400 bg-rose-50/90 text-rose-950 hover:bg-rose-100",
+
     activeClass: "border-rose-600 bg-rose-600 text-white shadow-md",
   },
   {
     key: "visitarch",
     icon: "🗂️",
     label: "أرشيف الافتقاد",
-    colorClass: "border-cyan-500/50 bg-cyan-500/10 text-cyan-900 dark:text-cyan-100 hover:bg-cyan-500/20",
+    colorClass: "border-cyan-400 bg-cyan-50/90 text-cyan-950 hover:bg-cyan-100",
+
     activeClass: "border-cyan-600 bg-cyan-600 text-white shadow-md",
   },
   {
     key: "read",
     icon: "📖",
     label: "قراءات يومية",
-    colorClass: "border-lime-500/50 bg-lime-500/10 text-lime-900 dark:text-lime-100 hover:bg-lime-500/20",
+   colorClass: "border-lime-400 bg-lime-50/90 text-lime-950 hover:bg-lime-100",
+
     activeClass: "border-lime-600 bg-lime-600 text-white shadow-md",
   },
   {
     key: "bday",
     icon: "🎂",
     label: "أعياد الميلاد",
-    colorClass: "border-pink-500/50 bg-pink-500/10 text-pink-900 dark:text-pink-100 hover:bg-pink-500/20",
+    colorClass: "border-pink-400 bg-pink-50/90 text-pink-950 hover:bg-pink-100",
     activeClass: "border-pink-600 bg-pink-600 text-white shadow-md",
   },
 ] as const;
