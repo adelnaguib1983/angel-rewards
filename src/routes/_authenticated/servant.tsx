@@ -477,7 +477,8 @@ function ServantPage() {
                       key={tab.key}
                       type="button"
                       onClick={() => handleOpenTab(tab.key)}
-                      className={`group relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition active:scale-95 ${
+                      className={`group relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 min-h-[82px] shadow-sm
+ text-center transition active:scale-95 ${
                         isSelected ? tab.activeClass : tab.colorClass
                       }`}
                     >
@@ -494,7 +495,7 @@ function ServantPage() {
                       <span className="text-lg leading-none transition-transform group-hover:scale-110 sm:text-xl">
                         {tab.icon}
                       </span>
-                      <span className="w-full whitespace-normal break-words text-[10px] font-extrabold leading-white sm:text-[11px]">
+                      <span className="w-full whitespace-normal break-words text-[10px] font-extrabold leading-tight sm:text-[11px]">
                         {tab.label}
                       </span>
                     </button>
