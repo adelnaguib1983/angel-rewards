@@ -181,8 +181,8 @@ function Home() {
               wheelActive={modalTab === "wheel"}
             />
 
-            {/* التبويبات الـ 9 المتبقية في 3 صفوف (كل صف 4 أعمدة) موازية لأسفل الشريط الجانبي */}
-            <nav aria-label="أقسام التطبيق" className="grid grid-cols-4 gap-1.5 pt-0.5">
+            {/* التبويبات الـ 9 المتبقية في 3 صفوف (كل صف 3 أعمدة) موازية لأسفل الشريط الجانبي */}
+            <nav aria-label="أقسام التطبيق" className="grid grid-cols-3 gap-1.5 pt-0.5">
               {gridTabs.map(([k, icon, label]) => (
                 <button
                   key={k}
