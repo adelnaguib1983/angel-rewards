@@ -494,7 +494,7 @@ function ServantPage() {
                       <span className="text-lg leading-none transition-transform group-hover:scale-110 sm:text-xl">
                         {tab.icon}
                       </span>
-                      <span className="w-full whitespace-normal break-words text-[10px] font-extrabold leading-tight sm:text-[11px]">
+                      <span className="w-full whitespace-normal break-words text-[10px] font-extrabold leading-white sm:text-[11px]">
                         {tab.label}
                       </span>
                     </button>
