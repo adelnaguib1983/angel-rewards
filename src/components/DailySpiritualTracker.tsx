@@ -39,9 +39,17 @@ export function DailySpiritualTracker({ userId, year, month }: Props) {
   const toggleActivity = useMutation({
     mutationFn: async ({ day, type, points }: { day: number; type: string; points: number }) => {
       const existing = logs.find((l) => l.day === day && l.activity_type === type);
-      if (existing) {
+           if (existing) {
         const { error } = await supabase.from("spiritual_daily_logs").delete().eq("id", existing.id);
         if (error) throw error;
+        
+        // خصم النقطة عند التراجع عن الصلاة أو القراءة
+        await (supabase as any).from("point_adjustments").insert({
+          user_id: userId,
+          amount: -existing.points,
+          reason: `إلغاء ${type.includes("prayer") ? "صلاة" : "قراءة إنجيل"} يوم ${day}/${month}`,
+        });
+
         return { action: "removed", type };
       } else {
         const { error } = await supabase.from("spiritual_daily_logs").insert({
@@ -53,8 +61,17 @@ export function DailySpiritualTracker({ userId, year, month }: Props) {
           points,
         });
         if (error) throw error;
+
+        // إضافة النقطة إلى مجموع النقاط فوراً
+        await (supabase as any).from("point_adjustments").insert({
+          user_id: userId,
+          amount: points,
+          reason: `${type.includes("prayer") ? "صلاة" : "قراءة إنجيل"} يوم ${day}/${month}`,
+        });
+
         return { action: "added", type };
       }
+
     },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["spiritual_daily_logs", userId, year, month] });
