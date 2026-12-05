@@ -606,11 +606,13 @@ export function TodayReadingCard() {
     },
   });
 
-
   const { data: done } = useQuery({
     queryKey: ["reading-done", reading?.id],
     enabled: !!reading,
-    queryFn: async () => !!(await supabase.from("reading_completions").select("id").eq("reading_id", reading.id).maybeSingle()).data,
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      return !!(await supabase.from("reading_completions").select("id").eq("reading_id", reading.id).eq("user_id", user?.id).maybeSingle()).data;
+    },
   });
 
   const { data: verses } = useChapter(reading?.book_nr ?? 40, reading?.chapter ?? 1);
