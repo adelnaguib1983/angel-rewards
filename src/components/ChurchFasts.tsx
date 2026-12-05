@@ -409,25 +409,35 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
               <div className="pt-2 border-t border-border/50 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
                   <Award className="w-4 h-4" />
-                  <span>{isJoined ? `حصلت على ${joinedFasts[fast.id]?.points ?? 0} نقطة` : `+${potentialPoints} نقطة`}</span>
+                                    <span>{totals[fast.id] ? `جمعت ${totals[fast.id]} نقطة` : `+${potentialPoints} نقطة لكل يوم`}</span>
                 </div>
 
-                {isJoined ? (
+                {!status.isActive ? (
+                  <button
+                    disabled
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-muted text-muted-foreground border cursor-not-allowed"
+                  >
+                    <Clock className="w-4 h-4" />
+                    مقفول لحين موعد الصوم
+                  </button>
+                ) : isDoneToday ? (
                   <button
                     disabled
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 cursor-default"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    مسجل في هذا الصوم
+                    اتسجل صيامك النهارده ✓
                   </button>
                 ) : (
                   <button
-                    onClick={() => handleStartFast(fast, status)}
+                    onClick={() => handleFastToday(fast)}
                     disabled={loadingId === fast.id}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shadow-sm cursor-pointer"
                   >
                     <Heart className="w-3.5 h-3.5" />
-                    {loadingId === fast.id ? "جاري التسجيل..." : "سجّل إني ابتديت الصيام"}
+                    {loadingId === fast.id ? "جاري التسجيل..." : "أنا صايم النهارده"}
+                  </button>
+                )}
                   </button>
                 )}
               </div>
