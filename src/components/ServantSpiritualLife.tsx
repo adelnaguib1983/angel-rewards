@@ -56,13 +56,14 @@ export function ServantSpiritualLife({ userId }: Props) {
           month: ym.m,
           day: week,
           activity_type: type,
-          points: 10,
+          points: 5,
         });
         if (error) throw error;
       }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["servant_spiritual_logs", userId, ym.y, ym.m] });
+      qc.invalidateQueries({ queryKey: ["servant-points"] });
       toast.success("تم تحديث التسجيل بنجاح");
     },
     onError: (e: any) => toast.error(e.message),
