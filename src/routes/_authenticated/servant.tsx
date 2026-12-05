@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppHeader } from "@/components/AppHeader";
 import { MyMentees } from "@/components/MyMentees";
 import { ServantSpiritualLife } from "@/components/ServantSpiritualLife";
+import { ServantPointsSummary } from "@/components/ServantPointsSummary";
 import { MonthlyProgram } from "@/components/MonthlyProgram";
 import { ACADEMIC_YEARS, cairoDate, fileToDataUrl, fridayOf, useMe } from "@/lib/app";
 import { uploadServantMedia } from "@/lib/media";
@@ -472,6 +473,9 @@ function ServantPage() {
                 </button>
               </div>
             </div>
+            {/* أيقونات مجموع نقاط الخادم */}
+            <ServantPointsSummary userId={me.user.id} />
+
 
             {/* شبكة التبويبات: 4 في السطر الواحد، أيقونات مصغرة، اسم كامل، لون مميز، وشارة إشعارات غير مقروءة */}
             <nav
