@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+
 import { supabase } from "@/integrations/supabase/client";
 import { triggerCheerEffect } from "@/lib/cheerEffects";
 import { 
