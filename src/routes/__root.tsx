@@ -123,6 +123,27 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   useEffect(() => {
+// أضف حالة الاتصال بالأعلى
+const [isOnline, setIsOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
+
+useEffect(() => {
+  const on = () => setIsOnline(true);
+  const off = () => setIsOnline(false);
+  window.addEventListener("online", on);
+  window.addEventListener("offline", off);
+  return () => {
+    window.removeEventListener("online", on);
+    window.removeEventListener("offline", off);
+  };
+}, []);
+
+// وقبل إغلاق الـ return أضف شريط التنبيه:
+{!isOnline && (
+  <div className="fixed bottom-0 inset-x-0 z-50 bg-amber-600 text-white text-xs font-bold text-center py-1.5 shadow-lg">
+    ⚠️ أنت تعمل حالياً دون اتصال بالإنترنت — يتم حفظ بياناتك محلياً وستُرفع تلقائياً فور عودة الشبكة.
+  </div>
+)}
+
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
