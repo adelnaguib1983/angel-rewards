@@ -600,9 +600,7 @@ export function TodayReadingCard() {
     queryKey: ["today-reading", today],
     queryFn: async () => {
       const todayRes = await supabase.from("daily_readings").select("*").eq("reading_date", today).maybeSingle();
-      if (todayRes.data) return todayRes.data;
-      const latestRes = await supabase.from("daily_readings").select("*").order("reading_date", { ascending: false }).limit(1).maybeSingle();
-      return latestRes.data;
+            return todayRes.data;
     },
   });
 
