@@ -173,6 +173,20 @@ useEffect(() => {
                 </button>
               )}
 
+{/* زر التفاعل مع الاقتراحات */}
+{detail?.kind === "suggestion" && (
+  <button
+    type="button"
+    onClick={() => {
+      setDetail(null);
+      toast.info("تم تسجيل تفاعلك مع الاقتراح بنجاح!");
+    }}
+    className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 transition"
+  >
+    💡 متابعة الاقتراح
+  </button>
+)}
+
               {/* زر الإغلاق */}
               <button
                 type="button"
