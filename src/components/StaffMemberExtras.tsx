@@ -674,8 +674,8 @@ export function DailyReadings() {
   const [reachedEnd, setReachedEnd] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [browse, setBrowse] = useState<[number, number]>([40, 1]);
-  const { data: reading } = useQuery({ queryKey: ["today-reading", today], queryFn: async () => (await supabase.from("daily_readings").select("*").eq("reading_date", today).maybeSingle()).data });
-  const { data: done } = useQuery({ queryKey: ["reading-done", reading?.id], enabled: !!reading, queryFn: async () => !!(await supabase.from("reading_completions").select("id").eq("reading_id", reading.id).maybeSingle()).data });
+  const { data: reading } = useQuery({ queryKey: [daily-reading-today", today], queryFn: async () => (await supabase.from("daily_readings").select("*").eq("reading_date", today).maybeSingle()).data });
+    const { data: done } = useQuery({ queryKey: ["reading-done", reading?.id], enabled: !!reading, queryFn: async () => { const { data: { user } } = await supabase.auth.getUser(); return !!(await supabase.from("reading_completions").select("id").eq("reading_id", reading.id).eq("user_id", user?.id).maybeSingle()).data; } });
   const { data: verses } = useChapter(reading?.book_nr ?? 40, reading?.chapter ?? 1);
   const minSec = Math.min(120, Math.max(20, (verses?.length ?? 10) * 3));
   useEffect(() => { if (!reading || done) return; const t = setInterval(() => setElapsed((s) => s + 1), 1000); return () => clearInterval(t); }, [reading?.id, done]);
