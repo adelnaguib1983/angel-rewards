@@ -237,54 +237,45 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
     fetchUserFasts();
   }, [userId]);
 
-  // دالة تسجيل بدء الصيام
-  const handleStartFast = async (fast: ChurchFast, status: FastStatus) => {
+  // دالة "أنا صايم النهارده": تُسجَّل مرة واحدة فقط في اليوم
+  const handleFastToday = async (fast: ChurchFast) => {
     setLoadingId(fast.id);
-    const earnedPoints = calculateFastingPoints(fast, status.currentDayNumber);
-
+    const pts = dailyFastPoints(fast);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      const activeUserId = userId || user?.id;
+      const uid = userId || user?.id;
+      if (!uid) throw new Error("سجّل دخولك الأول");
 
-      // 1. الحفظ الفوري في الحالة المحلية و LocalStorage لضمان استجابة الزرار دائماً
-      const updated = {
-        ...joinedFasts,
-        [fast.id]: { startedAt: new Date().toISOString(), points: earnedPoints },
-      };
-      setJoinedFasts(updated);
-      localStorage.setItem("angel_rewards_fasts", JSON.stringify(updated));
+      const { error } = await supabase.from("spiritual_daily_logs").insert({
+        user_id: uid,
+        year: y,
+        month: m,
+        day: d,
+        activity_type: `fast_${fast.id}`,
+        points: pts,
+      });
 
-        // 2. الحفظ في Supabase واحتساب النقاط في المجموع الكلي
-      if (activeUserId) {
-        await (supabase as any).from("user_fasts").upsert({
-          user_id: activeUserId,
-          fast_id: fast.id,
-          fast_name: fast.name,
-          points_earned: earnedPoints,
-          started_day: status.currentDayNumber,
-        });
-
-        // إدراج النقاط في سجل النقاط ليتم احتسابها فوراً في المجموع
-        await (supabase as any).from("point_adjustments").insert({
-          user_id: activeUserId,
-          amount: earnedPoints,
-          reason: `صوم: ${fast.name}`,
-        });
+      if (error) {
+        // 23505 = مسجل النهارده قبل كده
+        if (error.code === "23505") {
+          setTodayDone((p) => ({ ...p, [fast.id]: true }));
+          toast.info("انت سجلت صيامك النهارده بالفعل 👍");
+          return;
+        }
+        throw error;
       }
 
-      // تحديث مجموع النقاط والإحصائيات في الصفحة الرئيسية فوراً
+      setTodayDone((p) => ({ ...p, [fast.id]: true }));
+      setTotals((p) => ({ ...p, [fast.id]: (p[fast.id] ?? 0) + pts }));
+
+      // تحديث المجموع الكلي ونقاط الخادم فوراً
       qc.invalidateQueries({ queryKey: ["stats"] });
-      qc.invalidateQueries({ queryKey: ["my_stats"] });
+      qc.invalidateQueries({ queryKey: ["servant-points"] });
 
-
-      // تشغيل تأثير الاحتفال
-      if (typeof triggerCheerEffect === "function") {
-        triggerCheerEffect({ type: "fast", points: earnedPoints });
-      }
-      toast.success(`ربنا يقبل صومك! تم تسجيل بدء "${fast.name}" وحصلت على ${earnedPoints} نقطة 🎉`);
-    } catch (err) {
-      console.error("Error saving fast:", err);
-      toast.success(`تم تسجيل بدء "${fast.name}" محلياً بنجاح! (+${earnedPoints} نقطة)`);
+      triggerCheerEffect({ type: "fast", points: pts });
+      toast.success(`ربنا يقبل صومك! +${pts} نقطة 🎉`);
+    } catch (err: any) {
+      toast.error(err?.message || "تعذر تسجيل الصيام");
     } finally {
       setLoadingId(null);
     }
