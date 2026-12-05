@@ -203,38 +203,36 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
   
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
-  // تحميل الأصوام المسجلة من LocalStorage و Supabase
+    // تاريخ النهارده
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+
+  // تحميل أيام الصيام المسجلة من قاعدة البيانات
   useEffect(() => {
-    const saved = localStorage.getItem("angel_rewards_fasts");
-    if (saved) {
-      try {
-        setJoinedFasts(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    async function fetchUserFasts() {
+    async function loadFastLogs() {
       const { data: { user } } = await supabase.auth.getUser();
-      const activeUserId = userId || user?.id;
-      if (!activeUserId) return;
+      const uid = userId || user?.id;
+      if (!uid) return;
 
-      // محاولة الجلب من جدول user_fasts إن وجد
-      const { data, error } = await (supabase as any)
-        .from("user_fasts")
-        .select("fast_id, created_at, points_earned")
-        .eq("user_id", activeUserId);
+      const { data } = await supabase
+        .from("spiritual_daily_logs")
+        .select("activity_type, year, month, day, points")
+        .eq("user_id", uid)
+        .like("activity_type", "fast_%");
 
-      if (!error && data) {
-        const mapped: Record<string, { startedAt: string; points: number }> = {};
-        data.forEach((row: any) => {
-          mapped[row.fast_id] = { startedAt: row.created_at, points: row.points_earned };
-        });
-        setJoinedFasts((prev) => ({ ...prev, ...mapped }));
-      }
+      const done: Record<string, boolean> = {};
+      const sums: Record<string, number> = {};
+      (data ?? []).forEach((r: any) => {
+        const id = r.activity_type.replace("fast_", "");
+        sums[id] = (sums[id] ?? 0) + (r.points ?? 0);
+        if (r.year === y && r.month === m && r.day === d) done[id] = true;
+      });
+      setTodayDone(done);
+      setTotals(sums);
     }
-
-    fetchUserFasts();
+    loadFastLogs();
   }, [userId]);
 
   // دالة "أنا صايم النهارده": تُسجَّل مرة واحدة فقط في اليوم
