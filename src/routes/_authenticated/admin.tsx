@@ -81,6 +81,16 @@ function Admin() {
     enabled: !!me?.isAdmin,
     queryFn: async () => (await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("read", false)).count ?? 0,
   });
+useEffect(() => {
+  if (typeof navigator !== "undefined" && "setAppBadge" in navigator) {
+    const total = unreadNotifs ?? 0;
+    if (total > 0) {
+      navigator.setAppBadge(total).catch(() => {});
+    } else {
+      navigator.clearAppBadge().catch(() => {});
+    }
+  }
+}, [unreadNotifs]);
 
   const { data: pendingMembers } = useMembers();
   const { data: perms } = usePerms();
