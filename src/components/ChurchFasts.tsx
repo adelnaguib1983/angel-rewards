@@ -254,7 +254,7 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
       setJoinedFasts(updated);
       localStorage.setItem("angel_rewards_fasts", JSON.stringify(updated));
 
-      // 2. الحفظ في Supabase إذا كان المستخدم مسجل دخول
+        // 2. الحفظ في Supabase واحتساب النقاط في المجموع الكلي
       if (activeUserId) {
         await (supabase as any).from("user_fasts").upsert({
           user_id: activeUserId,
@@ -263,7 +263,19 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
           points_earned: earnedPoints,
           started_day: status.currentDayNumber,
         });
+
+        // إدراج النقاط في سجل النقاط ليتم احتسابها فوراً في المجموع
+        await (supabase as any).from("point_adjustments").insert({
+          user_id: activeUserId,
+          amount: earnedPoints,
+          reason: `صوم: ${fast.name}`,
+        });
       }
+
+      // تحديث مجموع النقاط والإحصائيات في الصفحة الرئيسية فوراً
+      qc.invalidateQueries({ queryKey: ["stats"] });
+      qc.invalidateQueries({ queryKey: ["my_stats"] });
+
 
       // تشغيل تأثير الاحتفال
       if (typeof triggerCheerEffect === "function") {
