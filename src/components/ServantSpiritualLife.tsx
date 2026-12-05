@@ -181,6 +181,39 @@ export function ServantSpiritualLife({ userId }: Props) {
             })}
           </div>
         </div>
+
+        {/* عمل الرحمة الأسبوعي */}
+        <div className="rounded-3xl border-2 border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="grid h-10 w-10 place-items-center rounded-2xl bg-rose-500/10 text-rose-600">
+              <HeartHandshake className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-lg">عمل الرحمة</h3>
+              <p className="text-xs text-muted-foreground">التسجيل الأسبوعي لعمل الرحمة</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-5 gap-2">
+            {weeks.map((w) => {
+              const ok = isWeeklyChecked("mercy", w);
+              return (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => toggleWeekly.mutate({ type: "mercy", week: w })}
+                  className={`flex flex-col items-center justify-center rounded-2xl py-3 border-2 transition ${
+                    ok
+                      ? "border-rose-500 bg-rose-500 text-white font-bold"
+                      : "border-border bg-muted/30 hover:bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <CheckCircle2 className={`h-5 w-5 mb-1 ${ok ? "text-white" : "opacity-30"}`} />
+                  <span className="text-xs">أسبوع {w}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* الجزء الثالث: سر الاعتراف */}
