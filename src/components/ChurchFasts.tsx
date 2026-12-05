@@ -198,7 +198,8 @@ export function getFastStatus(fast: ChurchFast, now: Date = new Date()): FastSta
 // 3. مكون العرض الرئيسي لتبويب الأصوام
 export default function ChurchFastsTab({ userId }: { userId?: string }) {
   const qc = useQueryClient();
-  const [joinedFasts, setJoinedFasts] = useState<Record<string, { startedAt: string; points: number }>>({});
+  c  const [todayDone, setTodayDone] = useState<Record<string, boolean>>({});
+  const [totals, setTotals] = useState<Record<string, number>>({});
 
   
   const [loadingId, setLoadingId] = useState<string | null>(null);
