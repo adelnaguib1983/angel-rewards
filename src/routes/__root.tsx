@@ -123,18 +123,35 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-
-  // 1. حالة الاتصال تكون هنا في البداية (قبل أي شيء آخر)
-  const [isOnline, setIsOnline] = useState(
-    typeof navigator !== "undefined" ? navigator.onLine : true
-  );
+  // 1. حالة الاتصال: نتأكد فعلاً من السيرفر بدل الاعتماد على navigator.onLine فقط
+  const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
+    let stopped = false;
+    const check = async () => {
+      if (navigator.onLine) {
+        if (!stopped) setIsOnline(true);
+        return;
+      }
+      try {
+        await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/health?t=${Date.now()}`, {
+          cache: "no-store",
+          mode: "no-cors",
+        });
+        if (!stopped) setIsOnline(true);
+      } catch {
+        if (!stopped) setIsOnline(false);
+      }
+    };
+    check();
     const on = () => setIsOnline(true);
-    const off = () => setIsOnline(false);
+    const off = () => check();
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
+    const timer = setInterval(check, 15000);
     return () => {
+      stopped = true;
+      clearInterval(timer);
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
     };
