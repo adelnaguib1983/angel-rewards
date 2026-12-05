@@ -128,6 +128,11 @@ export function calculateFastingPoints(fast: ChurchFast, dayOfFast: number): num
   return Math.max(Math.round(fast.basePoints * 0.2), Math.round(fast.basePoints * (1 - penalty)));
 }
 
+
+// نقاط يوم الصوم الواحد: 10 لصوم الأربعاء والجمعة وصوم يونان، و3 لباقي الأصوام
+export function dailyFastPoints(fast: ChurchFast): number {
+  return fast.id === "wed_fri" || fast.id === "jonah" ? 10 : 3;
+}
 // 2. تحليل حالة الصوم بدقة (هل هو شغال دلوقتي؟ فات كام؟ باقي كام؟)
 export interface FastStatus {
   isActive: boolean;
