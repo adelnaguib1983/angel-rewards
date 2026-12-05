@@ -200,7 +200,7 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
   const qc = useQueryClient();
   const [joinedFasts, setJoinedFasts] = useState<Record<string, { startedAt: string; points: number }>>({});
 
-  const [joinedFasts, setJoinedFasts] = useState<Record<string, { startedAt: string; points: number }>>({});
+  
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
   // تحميل الأصوام المسجلة من LocalStorage و Supabase
