@@ -8,7 +8,8 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
+
 
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -122,28 +123,25 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
+  // 1. حالة الاتصال تكون هنا في البداية (قبل أي شيء آخر)
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+
   useEffect(() => {
-// أضف حالة الاتصال بالأعلى
-const [isOnline, setIsOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const on = () => setIsOnline(true);
+    const off = () => setIsOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
 
-useEffect(() => {
-  const on = () => setIsOnline(true);
-  const off = () => setIsOnline(false);
-  window.addEventListener("online", on);
-  window.addEventListener("offline", off);
-  return () => {
-    window.removeEventListener("online", on);
-    window.removeEventListener("offline", off);
-  };
-}, []);
-
-// وقبل إغلاق الـ return أضف شريط التنبيه:
-{!isOnline && (
-  <div className="fixed bottom-0 inset-x-0 z-50 bg-amber-600 text-white text-xs font-bold text-center py-1.5 shadow-lg">
-    ⚠️ أنت تعمل حالياً دون اتصال بالإنترنت — يتم حفظ بياناتك محلياً وستُرفع تلقائياً فور عودة الشبكة.
-  </div>
-)}
-
+  // 2. دالة التحقق من تسجيل الدخول (الأصلية) تظل كما هي
+  useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
@@ -151,6 +149,8 @@ useEffect(() => {
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
+
+  // 3. تسجيل الـ ServiceWorker (الأصلية)
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch((err) => {
@@ -159,12 +159,18 @@ useEffect(() => {
     }
   }, []);
 
-
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" richColors />
+
+      {/* 4. شريط التنبيه عند انقطاع الإنترنت يوضع هنا في النهاية قبل إغلاق الـ Provider */}
+      {!isOnline && (
+        <div className="fixed bottom-0 inset-x-0 z-50 bg-amber-600 text-white text-xs font-bold text-center py-1.5 shadow-lg">
+          ⚠️ أنت تعمل حالياً دون اتصال بالإنترنت — يتم حفظ بياناتك محلياً وستُرفع تلقائياً فور عودة الشبكة.
+        </div>
+      )}
     </QueryClientProvider>
   );
 }
