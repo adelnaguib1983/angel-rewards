@@ -318,8 +318,8 @@ export default function ChurchFastsTab({ userId }: { userId?: string }) {
       <div className="grid gap-4 md:grid-cols-2">
         {sortedFasts.map((fast) => {
           const status = getFastStatus(fast);
-          const isJoined = !!joinedFasts[fast.id];
-          const potentialPoints = calculateFastingPoints(fast, status.currentDayNumber);
+                    const isDoneToday = !!todayDone[fast.id];
+          const potentialPoints = dailyFastPoints(fast);
 
           return (
             <div
