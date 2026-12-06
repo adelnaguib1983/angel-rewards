@@ -13,6 +13,7 @@ import { ServantPointsSummary } from "@/components/ServantPointsSummary";
 import { MonthlyProgram } from "@/components/MonthlyProgram";
 import { ACADEMIC_YEARS, cairoDate, cairoWeek, fileToDataUrl, fridayOf, useMe } from "@/lib/app";
 import { uploadServantMedia } from "@/lib/media";
+import { buildWelcome } from "@/lib/dailyVerses";
 import { MediaView } from "@/components/MediaPlayers";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { Textarea } from "@/components/ui/textarea";
