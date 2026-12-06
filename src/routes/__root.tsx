@@ -15,7 +15,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-
+import { installGlobalFx, fxMuted, setFxMuted } from "../lib/globalFx";
+import { loadAcademicStages } from "../lib/app";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -176,6 +177,14 @@ function RootComponent() {
     }
   }, []);
 
+  // 5. المؤثرات البصرية والصوتية لكل أنشطة التطبيق + تحميل المراحل الدراسية
+  const [fxOff, setFxOff] = useState(false);
+  const [, setStagesReady] = useState(0);
+  useEffect(() => {
+    installGlobalFx();
+    setFxOff(fxMuted());
+    loadAcademicStages().then(() => setStagesReady((x) => x + 1)).catch(() => {});
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
