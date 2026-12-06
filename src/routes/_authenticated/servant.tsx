@@ -436,15 +436,16 @@ function ServantPage() {
             <div className="flex items-center justify-between gap-2 rounded-2xl border border-sky/30 bg-gradient-to-l from-sky/25 via-card to-card px-3.5 py-2.5 shadow-xs pop float-in">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-sky">
-                  <span>✝️ «اخدموا الرب بفرح»</span>
-                  <span className="rounded-md bg-sky/15 px-1.5 py-0.5 text-[10px] font-bold">مز ٢: ١٠٠</span>
-                </div>
-                <h1 className="truncate text-lg font-extrabold leading-tight sm:text-xl mt-0.5">
-                  {p?.full_name}
-                </h1>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
+                             {(() => {
+                const w = buildWelcome("servant", p?.full_name);
+                return (
+                  <div className="min-w-0">
+                    <h1 className="text-lg font-extrabold leading-tight sm:text-xl">{w.greeting} يا {w.name} 👋</h1>
+                    <p className="mt-0.5 text-xs font-extrabold leading-6 text-sky">✝️ «{w.verse.text}»</p>
+                    <span className="rounded-md bg-sky/15 px-1.5 py-0.5 text-[10px] font-bold">{w.verse.ref}</span>
+                  </div>
+                );
+              })()}
                 {!voiceMuted && (
                   <button
                     type="button"
