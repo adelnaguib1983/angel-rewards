@@ -181,7 +181,9 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" richColors />
-
+      <button type="button" onClick={() => { const n = !fxOff; setFxOff(n); setFxMuted(n); }} aria-label="المؤثرات الصوتية" className="fixed bottom-20 left-3 z-50 grid h-10 w-10 place-items-center rounded-full border-2 border-border bg-card text-lg shadow-lg">
+        {fxOff ? "🔇" : "🔊"}
+      </button>
       {/* 4. شريط التنبيه عند انقطاع الإنترنت يوضع هنا في النهاية قبل إغلاق الـ Provider */}
       {!isOnline && (
         <div className="fixed bottom-0 inset-x-0 z-50 bg-amber-600 text-white text-xs font-bold text-center py-1.5 shadow-lg">
