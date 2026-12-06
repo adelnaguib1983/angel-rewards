@@ -15,6 +15,26 @@ export function DailySpiritualTracker({ userId, year, month }: Props) {
   const daysInMonth = new Date(year, month, 0).getDate();
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
 
+  // نافذة اختيار القراءة (السفر + الإصحاح إجباري، الآية اختياري)
+  const [pickDay, setPickDay] = useState<number | null>(null);
+  const [readBook, setReadBook] = useState("");
+  const [readChapter, setReadChapter] = useState("");
+  const [readVerse, setReadVerse] = useState("");
+  const openPicker = (day: number) => { setReadBook(""); setReadChapter(""); setReadVerse(""); setPickDay(day); };
+  const submitReading = () => {
+    if (!readBook) return toast.error("اختر السفر الذي قرأته");
+    const ch = parseInt(readChapter, 10);
+    if (!ch || ch < 1) return toast.error("اكتب رقم الإصحاح");
+    const notes = JSON.stringify({ book: readBook, chapter: ch, verse: readVerse.trim() || null });
+    toggleActivity.mutate({ day: pickDay!, type: "bible", points: 2, notes }, { onSuccess: () => setPickDay(null) });
+  };
+  const readingNote = (day: number) => {
+    const l: any = logs.find((x) => x.day === day && x.activity_type === "bible");
+    try {
+      const n = JSON.parse(l?.notes || "{}");
+      return n.book ? `${n.book} ${n.chapter}${n.verse ? " — " + n.verse : ""}` : "تمت القراءة";
+    } catch { return "تمت القراءة"; }
+  };
   // جلب تسجيلات الشهر الحالي للمستخدم
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ["spiritual_daily_logs", userId, year, month],
@@ -37,7 +57,7 @@ export function DailySpiritualTracker({ userId, year, month }: Props) {
 
   // تبديل حالة النشاط (تسجيل أو إلغاء)
   const toggleActivity = useMutation({
-    mutationFn: async ({ day, type, points }: { day: number; type: string; points: number }) => {
+        mutationFn: async ({ day, type, points, notes }: { day: number; type: string; points: number; notes?: string }) => {
       const existing = logs.find((l) => l.day === day && l.activity_type === type);
            if (existing) {
         const { error } = await supabase.from("spiritual_daily_logs").delete().eq("id", existing.id);
