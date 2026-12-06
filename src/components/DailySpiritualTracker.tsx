@@ -22,12 +22,19 @@ export function DailySpiritualTracker({ userId, year, month }: Props) {
   const [readChapter, setReadChapter] = useState("");
   const [readVerse, setReadVerse] = useState("");
   const openPicker = (day: number) => { setReadBook(""); setReadChapter(""); setReadVerse(""); setPickDay(day); };
-  const submitReading = () => {
-    if (!readBook) return toast.error("اختر السفر الذي قرأته");
+  const submitReading = (): void => {
+    if (!readBook) {
+      toast.error("اختر السفر الذي قرأته");
+      return;
+    }
     const ch = parseInt(readChapter, 10);
-    if (!ch || ch < 1) return toast.error("اكتب رقم الإصحاح");
+    if (!ch || ch < 1) {
+      toast.error("اكتب رقم الإصحاح");
+      return;
+    }
+    if (pickDay === null) return;
     const notes = JSON.stringify({ book: readBook, chapter: ch, verse: readVerse.trim() || null });
-    toggleActivity.mutate({ day: pickDay!, type: "bible", points: 2, notes }, { onSuccess: () => setPickDay(null) });
+    toggleActivity.mutate({ day: pickDay, type: "bible", points: 2, notes }, { onSuccess: () => setPickDay(null) });
   };
   const readingNote = (day: number) => {
     const l: any = logs.find((x) => x.day === day && x.activity_type === "bible");

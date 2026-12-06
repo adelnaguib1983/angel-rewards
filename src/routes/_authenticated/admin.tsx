@@ -57,9 +57,9 @@ const TABS = [
   { key: "read", icon: "📖", label: "القراءات اليومية", color: "border-lime-400 bg-lime-50/90 text-lime-950 hover:bg-lime-100 dark:bg-lime-950/40 dark:text-lime-100" },
   { key: "audit", icon: "🕵️", label: "سجل التدقيق", color: "border-slate-400 bg-slate-100/90 text-slate-950 hover:bg-slate-200 dark:bg-slate-800/60 dark:text-slate-100" },
   { key: "staff", icon: "🔑", label: "الصلاحيات", color: "border-purple-400 bg-purple-50/90 text-purple-950 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-100" },
-] as const;
   { key: "stages", icon: "🎓", label: "المراحل الدراسية", color: "border-green-400 bg-green-50/90 text-green-950 hover:bg-green-100 dark:bg-green-950/40 dark:text-green-100" },
   { key: "wheelq", icon: "🎡", label: "أسئلة عجلة الحظ", color: "border-amber-400 bg-amber-50/90 text-amber-950 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-100" },
+] as const;
 
 type Tab = (typeof TABS)[number]["key"];
 const SEEN_TABS_KEY = "admin_seen_tabs_v1";

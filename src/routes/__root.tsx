@@ -135,7 +135,7 @@ function RootComponent() {
         return;
       }
       try {
-        await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/health?t=${Date.now()}`, {
+        await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/auth/v1/health?t=${Date.now()}`, {
           cache: "no-store",
           mode: "no-cors",
         });

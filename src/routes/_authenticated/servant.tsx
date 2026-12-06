@@ -472,6 +472,7 @@ function ServantPage() {
                 </button>
               </div>
             </div>
+            </div>
             {/* أيقونات مجموع نقاط الخادم */}
             <ServantPointsSummary userId={me.user.id} />
 

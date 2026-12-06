@@ -17,5 +17,10 @@ export const generateWheelQuestions = createServerFn({ method: "POST" })
     const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (!isAdmin) throw new Error("هذه الميزة للمشرف فقط");
     const { generateWheelBatch } = await import("./wheel-ai.server");
-    return await generateWheelBatch(data);
+    return await generateWheelBatch({
+      stage: data.stage,
+      sector: data.sector,
+      count: data.count,
+      ...(data.topic === undefined ? {} : { topic: data.topic }),
+    });
   });

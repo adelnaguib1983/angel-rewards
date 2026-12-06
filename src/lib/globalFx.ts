@@ -39,7 +39,7 @@ function tapSound() {
 function sparkle(x: number, y: number, count = 6, emojis = ["✨", "⭐", "💫"]) {
   for (let i = 0; i < count; i++) {
     const s = document.createElement("span");
-    s.textContent = emojis[i % emojis.length];
+    s.textContent = emojis[i % emojis.length] ?? "";
     const ang = (Math.PI * 2 * i) / count;
     const dist = 28 + Math.random() * 18;
     s.style.cssText = `position:fixed;left:${x}px;top:${y}px;z-index:9998;pointer-events:none;font-size:14px;transition:transform .55s ease-out,opacity .55s ease-out;transform:translate(-50%,-50%) scale(.6);opacity:1;`;

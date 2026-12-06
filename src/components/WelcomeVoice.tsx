@@ -37,6 +37,8 @@ export function WelcomeVoice({ fullName }: { fullName?: string | null }) {
     if (next) { window.speechSynthesis?.cancel(); setSpeaking(false); } else { play(); }
   };
 
+  if (!w.verse) return null;
+
   return (
     <div className="pop float-in flex items-start justify-between gap-2 rounded-2xl border border-primary/30 bg-gradient-to-l from-primary/15 via-card to-card px-3.5 py-3 shadow-sm">
       <div className="min-w-0">

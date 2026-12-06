@@ -103,7 +103,9 @@ export function dayIndex30(d: Date = new Date()) {
 /** تجهيز رسالة الترحيب كاملة (نص للعرض + نص للنطق) */
 export function buildWelcome(kind: "member" | "servant", fullName?: string | null) {
   const list = kind === "member" ? MEMBER_VERSES : SERVANT_VERSES;
-  const verse = list[dayIndex30()] ?? list[0];
+  const fallbackVerse = list[0];
+  if (!fallbackVerse) throw new Error("Welcome verse list is empty");
+  const verse = list[dayIndex30()] ?? fallbackVerse;
   const greeting = greetingByTime();
   const name = firstName(fullName, kind === "member" ? "بطلنا" : "خادمنا");
   return { greeting, name, verse, speech: `${greeting} يا ${name}. ${verse.text}` };
