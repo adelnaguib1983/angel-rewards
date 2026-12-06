@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { triggerCheerEffect } from "@/lib/cheerEffects";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { NotificationDetail } from "@/components/StaffMemberExtras";
-
+import { showSystemNotification } from "@/lib/pushNotify";
 export function openAnnouncement(id: string) {
   const el = document.getElementById(`ann-${id}`);
   if (!el) return toast.message("هذا الإعلان لم يعد متاحًا");
@@ -49,8 +49,9 @@ useEffect(() => {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "member_notifications" },
-        () => {
+                (payload: any) => {
           qc.invalidateQueries({ queryKey: ["myNotifs"] });
+          if (payload.eventType === "INSERT") showSystemNotification(payload.new?.message); // إشعار على شاشة الموبايل
         }
       )
       .subscribe();
