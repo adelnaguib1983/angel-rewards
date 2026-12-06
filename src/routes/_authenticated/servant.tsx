@@ -730,9 +730,18 @@ function Prep({ userId }: { userId: string }) {
 
       <div className="mt-5 border-t border-border pt-4">
         <button onClick={() => setShowOthers(!showOthers)} className="mb-3 w-full rounded-2xl bg-muted py-2.5 font-extrabold">
-          {showOthers ? "▾ إخفاء تحضيرات باقي الخدام" : "▸ استعراض تحضيرات باقي الخدام هذا الأسبوع"}
+                   {showOthers ? "▾ إخفاء تحضيرات باقي الخدام" : "▸ استعراض تحضيرات باقي الخدام (أرشيف العام كامل)"}
         </button>
-        {showOthers && <OtherPreps weekStart={weekStart} userId={userId} />}
+        {showOthers && (
+          <>
+            <select value={othersWeek} onChange={(e) => setOthersWeek(e.target.value)} className="mb-3 w-full rounded-xl border-2 border-border bg-background px-3 py-2 font-bold">
+              {Array.from({ length: 53 }, (_, k) => cairoWeek(k)[0]).map((d, k) => (
+                <option key={d} value={d}>{k === 0 ? "هذا الأسبوع" : k === 1 ? "الأسبوع الماضي" : `منذ ${k} أسبوع`} — جمعة {d}</option>
+              ))}
+            </select>
+            <OtherPreps weekStart={othersWeek} userId={userId} />
+          </>
+        )}
       </div>
       <ImageLightbox images={gallery} title="صور التحضير" onClose={() => setGallery(null)} />
     </section>
