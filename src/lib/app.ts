@@ -168,7 +168,13 @@ export function validateContact(v: { phone?: string; birth_date?: string }) {
   }
   return null;
 }
-export const ACADEMIC_YEARS = ["أولى إعدادي","ثانية إعدادي","ثالثة إعدادي"];
+// المراحل الدراسية: قيم افتراضية، وتتحدث تلقائيًا من جدول academic_stages (تبويب المراحل في صفحة المشرف)
+export const ACADEMIC_YEARS: string[] = ["أولى إعدادي","ثانية إعدادي","ثالثة إعدادي"];
+export async function loadAcademicStages() {
+  const { data } = await (supabase as any).from("academic_stages").select("name").order("sort_order").order("created_at");
+  if (data?.length) ACADEMIC_YEARS.splice(0, ACADEMIC_YEARS.length, ...data.map((r: any) => r.name));
+  return ACADEMIC_YEARS;
+}
 
 /** Resize an image file into a compact JPEG data URL (stored directly with the record). */
 export function fileToDataUrl(file: File, max = 480, quality = 0.8): Promise<string> {
