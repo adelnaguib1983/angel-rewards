@@ -156,6 +156,13 @@ export function LuckyWheel({ userId }: { userId: string }) {
     setSpinsToday(saved ? parseInt(saved, 10) : 0);
   }, [todayKey]);
 
+  // أسئلة عجلة الحظ من لوحة المشرف (قاعدة البيانات بترجّع أسئلة مرحلة المخدوم فقط)
+  const [dbQuestions, setDbQuestions] = useState<any[]>([]);
+  useEffect(() => {
+    supabase.from("wheel_questions").select("sector, question, options, correct").limit(1000)
+      .then(({ data }) => setDbQuestions(data ?? []));
+  }, []);
+
   // تهيئة محرك الصوت المدمج (بدون ملفات خارجية)
   const getAudioContext = () => {
     if (!audioCtxRef.current && typeof window !== "undefined") {
