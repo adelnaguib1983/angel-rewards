@@ -1292,8 +1292,20 @@ function AdminQuizzes() {
 }
 
 function WeekPicker({ off, setOff }: { off: number; setOff: (n: number) => void }) {
-  return <div className="flex gap-2">{[["0", "هذا الأسبوع"], ["1", "الأسبوع الماضي"], ["2", "منذ أسبوعين"]].map(([k, l]) => (
-    <button key={k} onClick={() => setOff(+k)} className={`rounded-xl px-3 py-1.5 text-sm font-bold ${off === +k ? "bg-secondary text-secondary-foreground" : "bg-muted"}`}>{l}</button>))}</div>;
+  // عرض أسابيع السنة كاملة (53 أسبوع) للرجوع لأي تحضير أو افتقاد سابق
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button onClick={() => setOff(off + 1)} className="rounded-xl bg-muted px-3 py-1.5 text-sm font-bold">→ السابق</button>
+      <select value={off} onChange={(e) => setOff(+e.target.value)} className="rounded-xl border-2 border-border bg-background px-3 py-1.5 text-sm font-bold">
+        {Array.from({ length: 53 }, (_, k) => (
+          <option key={k} value={k}>
+            {k === 0 ? "هذا الأسبوع" : k === 1 ? "الأسبوع الماضي" : `منذ ${k} أسبوع`} — جمعة {cairoWeek(k)[0]}
+          </option>
+        ))}
+      </select>
+      <button disabled={off === 0} onClick={() => setOff(Math.max(0, off - 1))} className="rounded-xl bg-muted px-3 py-1.5 text-sm font-bold disabled:opacity-40">التالي ←</button>
+    </div>
+  );
 }
 
 function ServantsTab() {
