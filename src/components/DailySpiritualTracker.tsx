@@ -195,6 +195,29 @@ export function DailySpiritualTracker({ userId, year, month }: Props) {
           })}
         </div>
       </div>
+
+      {/* نافذة اختيار ما تم قراءته في الإنجيل */}
+      <Dialog open={pickDay !== null} onOpenChange={(o) => !o && setPickDay(null)}>
+        <DialogContent dir="rtl" className="max-w-md">
+          <DialogHeader><DialogTitle>📖 ماذا قرأت يوم {pickDay}؟</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <label className="block text-sm font-bold">السفر <span className="text-destructive">*</span>
+              <select value={readBook} onChange={(e) => setReadBook(e.target.value)} className="mt-1 w-full rounded-xl border-2 border-border bg-background px-3 py-2">
+                <option value="">— اختر السفر —</option>
+                <optgroup label="العهد الجديد">{NT_BOOK_NAMES.map((b) => <option key={b} value={b}>{b}</option>)}</optgroup>
+                <optgroup label="العهد القديم">{OT_BOOKS.map((b) => <option key={b} value={b}>{b}</option>)}</optgroup>
+              </select>
+            </label>
+            <label className="block text-sm font-bold">رقم الإصحاح <span className="text-destructive">*</span>
+              <input type="number" min={1} max={150} value={readChapter} onChange={(e) => setReadChapter(e.target.value)} className="mt-1 w-full rounded-xl border-2 border-border bg-background px-3 py-2" />
+            </label>
+            <label className="block text-sm font-bold">آية لمست قلبك (اختياري) 💗
+              <textarea value={readVerse} onChange={(e) => setReadVerse(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border-2 border-border bg-background px-3 py-2" />
+            </label>
+            <button type="button" onClick={submitReading} disabled={toggleActivity.isPending} className="w-full rounded-2xl bg-emerald-600 py-3 font-extrabold text-white disabled:opacity-50">✅ تسجيل القراءة (+٢ نقطة)</button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
