@@ -32,7 +32,7 @@ import { LuckyWheel } from "@/components/LuckyWheel";
 import { AnnouncementsBoard, NotificationsBell, Quizzes, openAnnouncement } from "@/components/MemberExtras";
 import { Birthdays, DailyReadings, QuizLeague, SuggestionForm, TodayReadingCard } from "@/components/StaffMemberExtras";
 import { StreakBadges, WeeklyCoach } from "@/components/HomeExtras";
-
+import { WelcomeVoice } from "@/components/WelcomeVoice";
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
     meta: [
@@ -132,6 +132,7 @@ function Home() {
       </AppHeader>
 
       <main className="mx-auto max-w-6xl space-y-4 px-2.5 sm:px-4" dir="rtl">
+        <WelcomeVoice fullName={p?.full_name} />
         {/* صف علوي للشريط الجانبي + العمود الرئيسي المحاذي له */}
         <div className="flex items-start gap-2 sm:gap-3">
           {/* شريط الاختصارات في عمود رفيع مستقل على اليمين تحت الجرس */}
