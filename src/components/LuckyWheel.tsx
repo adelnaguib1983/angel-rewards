@@ -389,7 +389,9 @@ export function LuckyWheel({ userId }: { userId: string }) {
       const sector = SECTORS[chosenIndex];
       setActiveSector(sector);
 
-      const questions = QUESTIONS_BANK[sector.id] || QUESTIONS_BANK.dogma;
+            // أسئلة المشرف لمرحلة المخدوم أولًا، ولو مفيش نرجع للبنك الافتراضي
+      const fromDb = dbQuestions.filter((x) => x.sector === sector.id).map((x) => ({ q: x.question, opts: x.options, ans: x.correct }));
+      const questions = fromDb.length ? fromDb : (QUESTIONS_BANK[sector.id] || QUESTIONS_BANK.dogma);
       const rawQ = questions[Math.floor(Math.random() * questions.length)];
       setCurrentQuestion(prepareShuffledQuestion(rawQ));
 
