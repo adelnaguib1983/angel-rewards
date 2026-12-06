@@ -293,10 +293,7 @@ function ServantPage() {
       if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
       if (voiceMuted && !force) return;
 
-      const fullName = me?.profile?.full_name?.trim() || "خادمنا المبارك";
-      const hour = new Date().getHours();
-      const greeting = hour < 12 ? "صباح الخير" : "مساء الخير";
-      const text = `${greeting} يا ${fullName}، اخدموا الرب بفرح`;
+            const text = buildWelcome("servant", me?.profile?.full_name).speech; // صباح/مساء الخير + الاسم الأول + آية اليوم
 
       try {
         window.speechSynthesis.cancel();
