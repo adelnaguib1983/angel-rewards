@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { triggerCheerEffect } from "@/lib/cheerEffects";
 
 // أقسام عجلة الحظ الستة بألوان زاهية وجذابة للأولاد
-const SECTORS = [
+export const SECTORS = [
   { id: "dogma", label: "لاهوت وعقيدة", color: "#8B5CF6", icon: "✝️" },
   { id: "rites", label: "طقس وألحان", color: "#EC4899", icon: "🕯️" },
   { id: "bible", label: "كتاب مقدس", color: "#3B82F6", icon: "📖" },
