@@ -11,7 +11,7 @@ import { MyMentees } from "@/components/MyMentees";
 import { ServantSpiritualLife } from "@/components/ServantSpiritualLife";
 import { ServantPointsSummary } from "@/components/ServantPointsSummary";
 import { MonthlyProgram } from "@/components/MonthlyProgram";
-import { ACADEMIC_YEARS, cairoDate, fileToDataUrl, fridayOf, useMe } from "@/lib/app";
+import { ACADEMIC_YEARS, cairoDate, cairoWeek, fileToDataUrl, fridayOf, useMe } from "@/lib/app";
 import { uploadServantMedia } from "@/lib/media";
 import { MediaView } from "@/components/MediaPlayers";
 import { ImageLightbox } from "@/components/ImageLightbox";
@@ -591,6 +591,7 @@ function Prep({ userId }: { userId: string }) {
   const [showOthers, setShowOthers] = useState(false);
   const loadedRef = useRef(false);
   const weekStart = fridayOf(cairoDate(new Date()));
+  const [othersWeek, setOthersWeek] = useState(weekStart); // أسبوع عرض تحضيرات باقي الخدام
 
   const { data: mine } = useQuery({
     queryKey: ["my-prep", userId, weekStart],
