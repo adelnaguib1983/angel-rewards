@@ -177,7 +177,8 @@ export function DailySpiritualTracker({ userId, year, month }: Props) {
               <button
                 key={day}
                 type="button"
-                onClick={() => toggleActivity.mutate({ day, type: "bible", points: 2 })}
+                                title={hasRead ? readingNote(day) : "سجّل ما قرأته اليوم"}
+                onClick={() => (hasRead ? (confirm("إلغاء تسجيل قراءة هذا اليوم؟") && toggleActivity.mutate({ day, type: "bible", points: 2 })) : openPicker(day))}
                 className={`flex flex-col items-center justify-center w-14 h-16 rounded-full border-2 border-dashed transition active:scale-90 ${
                   hasRead
                     ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 shadow-sm"
