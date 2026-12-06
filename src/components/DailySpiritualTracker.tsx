@@ -58,7 +58,8 @@ export function DailySpiritualTracker({ userId, year, month }: Props) {
           month,
           day,
           activity_type: type,
-          points,
+                    points,
+          notes: notes ?? null, // السفر + الإصحاح + الآية
         });
         if (error) throw error;
 
