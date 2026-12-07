@@ -13,6 +13,8 @@ interface Props {
   members: MemberProfile[];
   year: number;
   month: number;
+  currentUserId?: string;
+  showAllMembers?: boolean;
 }
 
 interface DailyLogRow {
@@ -33,7 +35,38 @@ interface PointAdjustmentRow {
   created_at?: string;
 }
 
-export function MonthlyPointsSummary({ members, year, month }: Props) {
+function isAdjustmentInMonth(
+  adj: PointAdjustmentRow,
+  year: number,
+  month: number
+): boolean {
+  if (adj.created_at) {
+    const dt = new Date(adj.created_at);
+    if (!Number.isNaN(dt.getTime())) {
+      return dt.getFullYear() === year && dt.getMonth() + 1 === month;
+    }
+  }
+  if (adj.reason) {
+    return adj.reason.includes(`/${month}`);
+  }
+  return true;
+}
+
+export function MonthlyPointsSummary({
+  members,
+  year,
+  month,
+  currentUserId,
+  showAllMembers = false,
+}: Props) {
+  const visibleMembers = useMemo(() => {
+    if (showAllMembers) return members;
+    if (currentUserId) {
+      return members.filter((m) => m.id === currentUserId);
+    }
+    return members;
+  }, [members, currentUserId, showAllMembers]);
+
   const {
     data: logs = [],
     isLoading: logsLoading,
@@ -67,7 +100,7 @@ export function MonthlyPointsSummary({ members, year, month }: Props) {
   });
 
   const summaryByPerson = useMemo(() => {
-    return members
+    return visibleMembers
       .map((member) => {
         const userLogs = logs.filter((l) => l.user_id === member.id);
 
@@ -86,20 +119,22 @@ export function MonthlyPointsSummary({ members, year, month }: Props) {
           0
         );
 
-        // حساب التسويات المرتبطة بالشهر الحالي من نص السبب إن وُجد (مثل: يوم 5/12)
-        const monthTag = `/${month}`;
         const userMonthAdjustments = adjustments
-          .filter((a) => {
-            if (a.user_id !== member.id) return false;
-            if (!a.reason) return true;
-            return a.reason.includes(monthTag);
-          })
+          .filter(
+            (a) => a.user_id === member.id && isAdjustmentInMonth(a, year, month)
+          )
           .reduce((sum, a) => sum + Number(a.amount ?? 0), 0);
 
         const totalPoints = logsPoints + userMonthAdjustments;
 
+        const displayName =
+          member.name && member.name.trim().length > 0
+            ? member.name
+            : `مستخدم (${member.id.slice(0, 6)})`;
+
         return {
           ...member,
+          displayName,
           morningCount,
           sunsetCount,
           totalPrayers: morningCount + sunsetCount,
@@ -110,7 +145,7 @@ export function MonthlyPointsSummary({ members, year, month }: Props) {
         };
       })
       .sort((a, b) => b.totalPoints - a.totalPoints);
-  }, [members, logs, adjustments, month]);
+  }, [visibleMembers, logs, adjustments, year, month]);
 
   if (logsLoading || adjLoading) {
     return (
@@ -168,7 +203,7 @@ export function MonthlyPointsSummary({ members, year, month }: Props) {
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 font-extrabold truncate">
                     <UserCheck className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <span className="truncate">{person.name}</span>
+                    <span className="truncate">{person.displayName}</span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
