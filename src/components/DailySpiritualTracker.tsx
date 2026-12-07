@@ -255,6 +255,7 @@ export function DailySpiritualTracker({ userId, year, month, filter = "all" }: P
               <textarea value={readVerse} onChange={(e) => setReadVerse(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border-2 border-border bg-background px-3 py-2" />
             </label>
             <button type="button" onClick={submitReading} disabled={toggleActivity.isPending} className="w-full rounded-2xl bg-emerald-600 py-3 font-extrabold text-white disabled:opacity-50">✅ تسجيل القراءة (+٢ نقطة)</button>
+)}
           </div>
         </DialogContent>
       </Dialog>
