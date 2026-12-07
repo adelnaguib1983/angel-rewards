@@ -1269,7 +1269,14 @@ function AdminQuizzes() {
           </div>
         ))}
         <div className="mt-3 flex gap-2"><button onClick={() => setQs([...qs, blank()])} className="rounded-xl bg-muted px-4 py-2 font-bold">+ سؤال</button>
-          <button onClick={create} disabled={qs.some((q) => q.correct === null)} className="rounded-xl bg-primary px-5 py-2 font-extrabold text-primary-foreground disabled:opacity-50">نشر المسابقة</button></div>
+        <button 
+  onClick={create} 
+  disabled={submitting || qs.some((q) => q.correct === null)} 
+  className="rounded-xl bg-primary px-5 py-2 font-extrabold text-primary-foreground disabled:opacity-50"
+>
+  {submitting ? "جاري النشر..." : "نشر المسابقة"}
+</button>
+div>
       </section>
       <PendingQuizApprovals />
       <QuizLeague />
