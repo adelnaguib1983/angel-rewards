@@ -319,7 +319,13 @@ function Home() {
               </DialogTitle>
             </DialogHeader>
             <div className="mt-3">
-              <DailySpiritualTracker userId={me.user.id} year={now.getFullYear()} month={now.getMonth() + 1} />
+                           <DailySpiritualTracker 
+                userId={me.user.id} 
+                year={now.getFullYear()} 
+                month={now.getMonth() + 1} 
+                filter={quickActivity === "prayer" ? "prayer" : "bible"} 
+              />
+
             </div>
           </DialogContent>
         </Dialog>
