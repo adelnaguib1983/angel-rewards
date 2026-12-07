@@ -762,6 +762,29 @@ function AdjLog() {
     queryFn: async () => (await supabase.from("point_adjustments").select("*").order("created_at", { ascending: false }).limit(300)).data ?? [],
   });
   const list = data?.filter((a) => !who || a.user_id === who) ?? [];
+    const groupedList = useMemo(() => {
+    const quizMap = new Map<string, any>();
+    const result: any[] = [];
+
+    for (const item of list) {
+      if (item.reason?.startsWith("مسابقة:")) {
+        const key = `${item.user_id}_${item.reason}_${new Date(item.created_at).toDateString()}`;
+        const found = quizMap.get(key);
+        if (found) {
+          found.amount += item.amount;
+          found.count = (found.count || 1) + 1;
+        } else {
+          const cloned = { ...item, count: 1 };
+          quizMap.set(key, cloned);
+          result.push(cloned);
+        }
+      } else {
+        result.push(item);
+      }
+    }
+    return result;
+  }, [list]);
+
   return (
     <div>
       <select value={who} onChange={(e) => setWho(e.target.value)} className="mb-3 h-9 rounded-md border border-input bg-card px-2 text-sm">
@@ -773,9 +796,10 @@ function AdjLog() {
         <table className="w-full text-sm">
           <thead className="bg-muted"><tr><th className="p-2 text-right">التاريخ</th><th className="p-2 text-right">العضو</th><th className="p-2">التغيير</th><th className="p-2 text-right">السبب</th><th className="p-2 text-right">المشرف</th><th className="p-2 text-right">النوع</th></tr></thead>
           <tbody>
-            {list.map((a) => (
+            {groupedList.map((a) => (
               <tr key={a.id} className="border-t border-border">
                 <td className="p-2">{cairoDate(a.created_at)}</td>
+                <td className="p-2">{a.reason}{a.count && a.count > 1 ? ` (${a.count} أسئلة)` : ""}</td>
                 <td className="p-2">{names[a.user_id]?.full_name}</td>
                 <td className={`p-2 text-center font-bold ${a.amount >= 0 ? "text-accent" : "text-destructive"}`}>{a.amount > 0 ? "+" : ""}{a.amount}</td>
                 <td className="p-2">{a.reason}</td>
