@@ -125,6 +125,10 @@ export function DailySpiritualTracker({ userId, year, month, filter = "all" }: P
   return (
     <div className="space-y-8 my-6" dir="rtl">
       {/* 1. نشاط الصلاة */}
+      {(filter === "all" || filter === "prayer") && (
+      <div className="rounded-3xl border-2 border-border bg-card p-5 shadow-sm">
+
+      {/* 1. نشاط الصلاة */}
       <div className="rounded-3xl border-2 border-border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
@@ -184,6 +188,10 @@ export function DailySpiritualTracker({ userId, year, month, filter = "all" }: P
           })}
         </div>
       </div>
+)}
+      {/* 2. قراءة الكتاب المقدس */}
+      {(filter === "all" || filter === "bible") && (
+      <div className="rounded-3xl border-2 border-border bg-card p-5 shadow-sm">
 
       {/* 2. قراءة الكتاب المقدس */}
       <div className="rounded-3xl border-2 border-border bg-card p-5 shadow-sm">
