@@ -1211,6 +1211,8 @@ function AdminQuizzes() {
   const pickImg = async (e, cb) => { const f = e.target.files?.[0]; if (!f) return; try { cb(await fileToDataUrl(f, 900, 0.75)); } catch (err) { toast.error(err.message); } e.target.value = ""; };
   const [title, setTitle] = useState("");
   const [qs, setQs] = useState([blank()]);
+const [submitting, setSubmitting] = useState(false);
+
   const [results, setResults] = useState<{ id: string; title: string } | null>(null);
   const { data: quizzes } = useQuery({ queryKey: ["admin-quizzes"], queryFn: async () => (await supabase.from("quizzes").select("*").order("created_at", { ascending: false })).data ?? [] });
   const { data: res } = useQuery({ queryKey: ["quiz-res", results?.id], enabled: !!results, queryFn: async () => (await supabase.rpc("admin_quiz_results", { _quiz: results.id })).data ?? [] });
