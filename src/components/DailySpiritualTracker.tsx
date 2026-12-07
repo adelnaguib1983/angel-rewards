@@ -9,9 +9,11 @@ interface Props {
   userId: string;
   year: number;
   month: number;
+  filter?: "prayer" | "bible" | "all";
 }
 
-export function DailySpiritualTracker({ userId, year, month }: Props) {
+export function DailySpiritualTracker({ userId, year, month, filter = "all" }: Props) {
+
   const qc = useQueryClient();
   const daysInMonth = new Date(year, month, 0).getDate();
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
