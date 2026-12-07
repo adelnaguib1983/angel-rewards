@@ -1278,7 +1278,8 @@ const [submitting, setSubmitting] = useState(false);
 >
   {submitting ? "جاري النشر..." : "نشر المسابقة"}
 </button>
-div>
+</div>
+
       </section>
       <PendingQuizApprovals />
       <QuizLeague />
