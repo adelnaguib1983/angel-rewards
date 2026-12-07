@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Check, BookOpen, Sun, Moon } from "lucide-react";
+import { Check, BookOpen, Sun, Moon, Award, Flame, UserCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OT_BOOKS, NT_BOOK_NAMES } from "@/lib/app";
 
@@ -11,6 +11,7 @@ interface Props {
   year: number;
   month: number;
   filter?: "prayer" | "bible" | "all";
+  showMonthlySummary?: boolean;
 }
 
 interface ToggleActivityInput {
@@ -20,7 +21,13 @@ interface ToggleActivityInput {
   notes?: string;
 }
 
-export function DailySpiritualTracker({ userId, year, month, filter = "all" }: Props) {
+export function DailySpiritualTracker({
+  userId,
+  year,
+  month,
+  filter = "all",
+  showMonthlySummary = true,
+}: Props) {
   const qc = useQueryClient();
   const daysInMonth = new Date(year, month, 0).getDate();
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
@@ -74,7 +81,7 @@ export function DailySpiritualTracker({ userId, year, month, filter = "all" }: P
     }
   };
 
-  // جلب تسجيلات الشهر الحالي للمستخدم
+  // جلب تسجيلات الشهر الحالي للمستخدم الحالي
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ["spiritual_daily_logs", userId, year, month],
     queryFn: async () => {
@@ -88,6 +95,95 @@ export function DailySpiritualTracker({ userId, year, month, filter = "all" }: P
       return data ?? [];
     },
   });
+
+  // جلب سجلات الشهر لجميع الأشخاص لملخص النقاط الشهرية
+  const { data: monthAllLogs = [] } = useQuery({
+    queryKey: ["spiritual_daily_logs_month_all", year, month],
+    enabled: showMonthlySummary,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("spiritual_daily_logs")
+        .select("user_id, activity_type, points")
+        .eq("year", year)
+        .eq("month", month);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  // جلب بيانات الأشخاص من جدول profiles إن وُجد
+  const { data: profiles = [] } = useQuery({
+    queryKey: ["profiles_summary"],
+    enabled: showMonthlySummary,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("profiles")
+        .select("*");
+      if (error) return [];
+      return data ?? [];
+    },
+  });
+
+  // جلب تسويات النقاط
+  const { data: allAdjustments = [] } = useQuery({
+    queryKey: ["point_adjustments_summary", year, month],
+    enabled: showMonthlySummary,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("point_adjustments")
+        .select("user_id, amount, reason");
+      if (error) return [];
+      return data ?? [];
+    },
+  });
+
+  // حساب ملخص النقاط الشهرية لكل شخص
+  const monthlySummary = useMemo(() => {
+    const profileMap = new Map<string, string>();
+    (profiles as any[]).forEach((p) => {
+      if (p?.id) {
+        const displayName =
+          p.full_name || p.name || p.username || p.email || `مستخدم (${String(p.id).slice(0, 6)})`;
+        profileMap.set(p.id, displayName);
+      }
+    });
+
+    const userIds = new Set<string>([
+      ...profileMap.keys(),
+      ...(monthAllLogs as any[]).map((l) => l.user_id).filter(Boolean),
+      ...(allAdjustments as any[]).map((a) => a.user_id).filter(Boolean),
+    ]);
+
+    const monthTag = `/${month}`;
+
+    return Array.from(userIds)
+      .map((uid) => {
+        const uLogs = (monthAllLogs as any[]).filter((l) => l.user_id === uid);
+        const morningCount = uLogs.filter((l) => l.activity_type === "prayer_morning").length;
+        const sunsetCount = uLogs.filter((l) => l.activity_type === "prayer_sunset").length;
+        const bibleDaysCount = uLogs.filter((l) => l.activity_type === "bible").length;
+        const logsPoints = uLogs.reduce((acc, l) => acc + Number(l.points ?? 0), 0);
+
+        const adjPoints = (allAdjustments as any[])
+          .filter((a) => {
+            if (a.user_id !== uid) return false;
+            if (!a.reason) return true;
+            return String(a.reason).includes(monthTag);
+          })
+          .reduce((acc, a) => acc + Number(a.amount ?? 0), 0);
+
+        return {
+          userId: uid,
+          name: profileMap.get(uid) || `مستخدم (${String(uid).slice(0, 6)})`,
+          morningCount,
+          sunsetCount,
+          totalPrayers: morningCount + sunsetCount,
+          bibleDaysCount,
+          totalPoints: logsPoints + adjPoints,
+        };
+      })
+      .sort((a, b) => b.totalPoints - a.totalPoints);
+  }, [profiles, monthAllLogs, allAdjustments, month]);
 
   // التحقق من حالة نشاط معين في يوم معين
   const isLogged = (day: number, type: string) => {
@@ -145,6 +241,8 @@ export function DailySpiritualTracker({ userId, year, month, filter = "all" }: P
     },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["spiritual_daily_logs", userId, year, month] });
+      qc.invalidateQueries({ queryKey: ["spiritual_daily_logs_month_all", year, month] });
+      qc.invalidateQueries({ queryKey: ["point_adjustments_summary", year, month] });
       qc.invalidateQueries({ queryKey: ["stats"] });
       if (res.action === "added") {
         toast.success(
@@ -313,6 +411,79 @@ export function DailySpiritualTracker({ userId, year, month, filter = "all" }: P
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* 3. ملخص النقاط الشهرية لكل شخص */}
+      {showMonthlySummary && (
+        <div className="rounded-3xl border-2 border-border bg-card p-5 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Award className="h-7 w-7 text-amber-500" />
+              <div>
+                <h3 className="text-2xl font-black">
+                  ملخص النقاط الشهرية ({month}/{year})
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  ترتيب الأشخاص حسب إجمالي النقاط في هذا الشهر
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-amber-100 dark:bg-amber-950/40 px-4 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+              {monthlySummary.length} أشخاص
+            </span>
+          </div>
+
+          {monthlySummary.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+              لا توجد بيانات نقاط مسجلة لهذا الشهر بعد.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {monthlySummary.map((person, idx) => (
+                <div
+                  key={person.userId}
+                  className={`flex items-center justify-between rounded-2xl border p-4 ${
+                    person.userId === userId
+                      ? "border-amber-400 bg-amber-50/40 dark:bg-amber-950/20"
+                      : "border-border bg-background/70"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500/15 font-black text-amber-600 dark:text-amber-400">
+                      #{idx + 1}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 font-extrabold truncate">
+                        <UserCheck className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <span className="truncate">{person.name}</span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <Flame className="h-3.5 w-3.5 text-amber-500" />
+                          صلوات: {person.totalPrayers} (☀️ {person.morningCount} / 🌙{" "}
+                          {person.sunsetCount})
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <BookOpen className="h-3.5 w-3.5 text-emerald-600" />
+                          قراءة: {person.bibleDaysCount} أيام
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-left shrink-0 mr-2">
+                    <div className="text-xl font-black text-emerald-600 dark:text-emerald-400">
+                      {person.totalPoints}
+                    </div>
+                    <div className="text-[11px] font-bold text-muted-foreground">
+                      نقطة
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
