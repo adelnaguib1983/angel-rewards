@@ -591,6 +591,8 @@ function Members() {
   const [year, setYear] = useState<string>("all");
   const [edit, setEdit] = useState<any>(null);
   const [amount, setAmount] = useState(10);
+  const [mode, setMode] = useState<"add" | "sub">("add");
+
   const [reason, setReason] = useState("");
   const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
   const approved = (members ?? []).filter((m) => m.status === "approved");
@@ -598,9 +600,11 @@ function Members() {
   const list = approved.filter((m) => (year === "all" || yearOf(m) === year) && m.full_name.includes(q));
 
   async function saveAdj() {
-    if (!adj || !reason.trim() || !amount) return toast.error("اكتب المقدار والسبب");
+   if (!adj || !reason.trim() || !amount) return toast.error("اختر عدد النقاط واكتب السبب");
+
     const { data: { user } } = await supabase.auth.getUser();
-    const { error } = await supabase.from("point_adjustments").insert({ user_id: adj.id, amount, reason: reason.trim(), admin_id: user!.id });
+   const { error } = await supabase.from("point_adjustments").insert({ user_id: adj.id, amount: mode === "sub" ? -amount : amount, reason: reason.trim(), admin_id: user!.id });
+
     if (error) return toast.error(error.message);
     toast.success("تم تعديل النقاط وتسجيل السبب"); setAdj(null); setReason(""); qc.invalidateQueries();
   }
@@ -626,7 +630,9 @@ function Members() {
               <div className="text-center"><div className="text-xs text-muted-foreground">الرصيد</div><b>{m.balance}</b></div>
               <button onClick={() => setOpen(open === m.id ? null : m.id)} className="rounded-xl bg-muted px-3 py-1.5 text-sm font-bold">التفاصيل</button>
               <button onClick={() => setEdit({ id: m.id, full_name: m.full_name, academic_year: yearOf(m) || "أولى إعدادي" })} className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground">✏️ تعديل</button>
-              <button onClick={() => { setAdj(m); setAmount(10); }} className="rounded-xl bg-secondary px-3 py-1.5 text-sm font-bold text-secondary-foreground">± النقاط</button>
+             <button onClick={() => { setAdj(m); setMode("add"); setAmount(0); }} className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground">➕ إضافة نقاط</button>
+<button onClick={() => { setAdj(m); setMode("sub"); setAmount(0); }} className="rounded-xl bg-destructive px-3 py-1.5 text-sm font-bold text-destructive-foreground">➖ خصم نقاط</button>
+
               <button onClick={() => removeMember(m.id, m.full_name, () => qc.invalidateQueries())} className="rounded-xl bg-destructive px-3 py-1.5 text-sm font-bold text-destructive-foreground">🗑️ حذف</button>
             </div>
             {open === m.id && pmap[m.id] && <Contact p={pmap[m.id]} />}
@@ -637,9 +643,15 @@ function Members() {
       <PersonDialog person={edit} mode={edit ? "edit" : null} onClose={() => setEdit(null)} />
       <Dialog open={!!adj} onOpenChange={(o) => !o && setAdj(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>تعديل نقاط {adj?.full_name}</DialogTitle></DialogHeader>
-          <label className="text-sm">المقدار (سالب للخصم)</label>
-          <Input type="number" value={amount} onChange={(e) => setAmount(parseInt(e.target.value) || 0)} />
+          <DialogHeader><DialogTitle>{mode === "add" ? "➕ إضافة نقاط لـ" : "➖ خصم نقاط من"} {adj?.full_name}</DialogTitle></DialogHeader>
+<label className="text-sm">اختر عدد النقاط {amount ? `(المختار: ${amount})` : ""}</label>
+<div className="grid max-h-56 grid-cols-6 gap-2 overflow-y-auto rounded-xl border p-2">
+  {Array.from({ length: 100 }, (_, i) => i + 1).map((n) => (
+    <button key={n} type="button" onClick={() => setAmount(n)}
+      className={`rounded-lg py-2 text-sm font-bold ${amount === n ? (mode === "add" ? "bg-accent text-accent-foreground" : "bg-destructive text-destructive-foreground") : "bg-muted"}`}>{n}</button>
+  ))}
+</div>
+
           <label className="text-sm">السبب (مطلوب)</label>
           <Input value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="مثال: مساعدة في تنظيم الحفل" />
           <button onClick={saveAdj} className="rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground">حفظ</button>
@@ -740,7 +752,12 @@ function Redemptions() {
           <div key={r.id} className={`${card} flex flex-wrap items-center gap-3`}>
             <span className="text-3xl">{r.gifts?.emoji}</span>
             <div className="flex-1"><b>{names[r.user_id]?.full_name}</b> طلب <b>{r.gifts?.name}</b>
-              <div className="text-xs text-muted-foreground">{r.cost} نقطة · {cairoDate(r.created_at)}{r.admin_note ? ` · ${r.admin_note}` : ""}</div></div>
+              <div className="text-xs text-muted-foreground">{(() => { const bal = names[r.user_id]?.balance ?? 0; const counted = r.status !== "rejected"; const before = counted ? bal + r.cost : bal; const after = bal; return (
+  <div className="flex gap-2 text-center text-xs">
+    <div className="rounded-xl bg-muted px-2 py-1"><div className="text-muted-foreground">قبل الاستبدال</div><b className="text-base">{before}</b></div>
+    <div className="rounded-xl bg-muted px-2 py-1"><div className="text-muted-foreground">بعد الاستبدال</div><b className="text-base text-primary">{after}</b></div>
+  </div>); })()}
+
             <span className={`rounded-full px-3 py-1 text-xs font-bold ${REDEEM_STATUS[r.status]?.cls}`}>{REDEEM_STATUS[r.status]?.label}</span>
             {r.status === "pending" && <button onClick={() => set(r.id, "approved")} className="rounded-xl bg-sky px-3 py-1.5 text-sm font-bold text-primary-foreground">قبول</button>}
             {(r.status === "pending" || r.status === "approved") && <button onClick={() => set(r.id, "delivered")} className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground">تم التسليم</button>}
