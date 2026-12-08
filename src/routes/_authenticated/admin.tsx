@@ -756,7 +756,9 @@ function Redemptions() {
   <div className="flex gap-2 text-center text-xs">
     <div className="rounded-xl bg-muted px-2 py-1"><div className="text-muted-foreground">قبل الاستبدال</div><b className="text-base">{before}</b></div>
     <div className="rounded-xl bg-muted px-2 py-1"><div className="text-muted-foreground">بعد الاستبدال</div><b className="text-base text-primary">{after}</b></div>
-  </div>); })()}
+    </div>); })()}</div>
+              <div className="text-xs text-muted-foreground">{r.cost} نقطة · {cairoDate(r.created_at)}{r.admin_note ? ` · ${r.admin_note}` : ""}</div></div>
+
 
             <span className={`rounded-full px-3 py-1 text-xs font-bold ${REDEEM_STATUS[r.status]?.cls}`}>{REDEEM_STATUS[r.status]?.label}</span>
             {r.status === "pending" && <button onClick={() => set(r.id, "approved")} className="rounded-xl bg-sky px-3 py-1.5 text-sm font-bold text-primary-foreground">قبول</button>}
