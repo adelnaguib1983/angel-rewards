@@ -12,7 +12,7 @@ import { ServantSpiritualLife } from "@/components/ServantSpiritualLife";
 import { ServantPointsSummary } from "@/components/ServantPointsSummary";
 import { MonthlyProgram } from "@/components/MonthlyProgram";
 import { MonthlyPointsBrowser } from "@/components/MonthlyPointsBrowser";
-
+import { DirectMessages } from "@/components/DirectMessages";
 import { ACADEMIC_YEARS, cairoDate, cairoWeek, fileToDataUrl, fridayOf, useMe } from "@/lib/app";
 import { uploadServantMedia } from "@/lib/media";
 import { buildWelcome } from "@/lib/dailyVerses";
@@ -165,7 +165,13 @@ const SERVANT_TABS = [
     colorClass: "border-fuchsia-400 bg-fuchsia-50/90 text-fuchsia-950 hover:bg-fuchsia-100",
     activeClass: "border-fuchsia-600 bg-fuchsia-600 text-white shadow-md",
   },
-
+  {
+    key: "my_messages",
+    icon: "✉️",
+    label: "صفحتي ورسائلي",
+    colorClass: "border-rose-400 bg-rose-50/90 text-rose-950 hover:bg-rose-100",
+    activeClass: "border-rose-600 bg-rose-600 text-white shadow-md",
+  },
 ] as const;
 
 export interface AbsentPerson {
@@ -428,7 +434,8 @@ function ServantPage() {
         return <MonthlyPointsBrowser accountType="member" />;
       case "servants_points":
         return <MonthlyPointsBrowser accountType="servant" />;
-
+      case "my_messages":
+        return <DirectMessages userId={me.user.id} title="صفحتي ورسائلي" />;
       default:
         return null;
     }
