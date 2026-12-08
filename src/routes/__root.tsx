@@ -17,6 +17,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { installGlobalFx, fxMuted, setFxMuted } from "../lib/globalFx";
 import { loadAcademicStages } from "../lib/app";
+import { IosInstallHint } from "@/components/IosInstallHint";
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -85,6 +87,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "E3DADY_BANIN_ELMALAK" },
       { name: "description", content: "تطبيق تحفيزي لمدارس الأحد" },
       { name: "theme-color", content: "#0f1a2e" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+{ name: "mobile-web-app-capable", content: "yes" },
+{ name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+{ name: "apple-mobile-web-app-title", content: "أبطال الملاك" },
+
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -95,7 +102,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", type: "image/jpeg", href: "/favicon.png.jpeg" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+     { rel: "apple-touch-icon", href: "/apple-touch.png.jpeg" },
+
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Cairo:wght@400;600;700&display=swap" },
@@ -190,6 +198,8 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" richColors />
+      <IosInstallHint />
+
       <button type="button" onClick={() => { const n = !fxOff; setFxOff(n); setFxMuted(n); }} aria-label="المؤثرات الصوتية" className="fixed bottom-20 left-3 z-50 grid h-10 w-10 place-items-center rounded-full border-2 border-border bg-card text-lg shadow-lg">
         {fxOff ? "🔇" : "🔊"}
       </button>
