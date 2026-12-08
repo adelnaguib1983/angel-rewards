@@ -11,6 +11,8 @@ import { MyMentees } from "@/components/MyMentees";
 import { ServantSpiritualLife } from "@/components/ServantSpiritualLife";
 import { ServantPointsSummary } from "@/components/ServantPointsSummary";
 import { MonthlyProgram } from "@/components/MonthlyProgram";
+import { MonthlyPointsBrowser } from "@/components/MonthlyPointsBrowser";
+
 import { ACADEMIC_YEARS, cairoDate, cairoWeek, fileToDataUrl, fridayOf, useMe } from "@/lib/app";
 import { uploadServantMedia } from "@/lib/media";
 import { buildWelcome } from "@/lib/dailyVerses";
@@ -149,6 +151,21 @@ const SERVANT_TABS = [
     colorClass: "border-pink-400 bg-pink-50/90 text-pink-950 hover:bg-pink-100",
     activeClass: "border-pink-600 bg-pink-600 text-white shadow-md",
   },
+    {
+    key: "kids_points",
+    icon: "📊",
+    label: "ملخص نقاط المخدومين",
+    colorClass: "border-amber-400 bg-amber-50/90 text-amber-950 hover:bg-amber-100",
+    activeClass: "border-amber-600 bg-amber-600 text-white shadow-md",
+  },
+  {
+    key: "servants_points",
+    icon: "🏆",
+    label: "ملخص نقاط الخدام",
+    colorClass: "border-fuchsia-400 bg-fuchsia-50/90 text-fuchsia-950 hover:bg-fuchsia-100",
+    activeClass: "border-fuchsia-600 bg-fuchsia-600 text-white shadow-md",
+  },
+
 ] as const;
 
 export interface AbsentPerson {
@@ -407,6 +424,11 @@ function ServantPage() {
         return <MonthlyProgram userId={me.user.id} isAdmin={me.isAdmin} />;
       case "bday":
         return <Birthdays />;
+              case "kids_points":
+        return <MonthlyPointsBrowser accountType="member" />;
+      case "servants_points":
+        return <MonthlyPointsBrowser accountType="servant" />;
+
       default:
         return null;
     }
