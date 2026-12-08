@@ -33,6 +33,7 @@ import { AnnouncementsBoard, NotificationsBell, Quizzes, openAnnouncement } from
 import { Birthdays, DailyReadings, QuizLeague, SuggestionForm, TodayReadingCard } from "@/components/StaffMemberExtras";
 import { StreakBadges, WeeklyCoach } from "@/components/HomeExtras";
 import { WelcomeVoice } from "@/components/WelcomeVoice";
+import { DirectMessages } from "@/components/DirectMessages";
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
     meta: [
@@ -58,6 +59,7 @@ const TABS = [
   ["board", "🏆", "الشرف"],
   ["quiz", "🧠", "المسابقة"],
   ["bday", "🎂", "أعياد الميلاد"],
+    ["messages", "✉️", "رسائل الخدام والمخدومين"],
 ] as const;
 
 type TabKey = (typeof TABS)[number][0];
@@ -264,6 +266,7 @@ function Home() {
               )}
               {modalTab === "read" && <DailyReadings />}
               {modalTab === "bday" && <Birthdays />}
+                            {modalTab === "messages" && <DirectMessages userId={me.user.id} title="رسائل الخدام والمخدومين" />}
               {modalTab === "wheel" && <LuckyWheel userId={me.user.id} />}
               {modalTab === "coach" && <WeeklyCoach />}
               {modalTab === "badges" && (
