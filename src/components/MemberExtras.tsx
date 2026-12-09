@@ -25,7 +25,9 @@ export function NotificationsBell({ onOpen, onQuiz }: { onOpen?: (id: string) =>
   const { data } = useQuery({
     queryKey: ["myNotifs"],
     queryFn: async () => (await supabase.from("member_notifications").select("id,message,announcement_id,quiz_id,ref_id,kind,read,created_at").order("created_at", { ascending: false }).limit(30)).data ?? [],
-    refetchInterval: 30000,
+      refetchInterval: 30000,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
   });
 
   // حساب عدد التنبيهات غير المقروءة
@@ -42,24 +44,31 @@ useEffect(() => {
   }
 }, [unreadCount]);
 
-  // الاستماع اللحظي (Realtime) للإشعارات الجديدة
+   // الاستماع اللحظي (Realtime) للإشعارات الجديدة
   useEffect(() => {
     const channel = supabase
       .channel("member_notifications_realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "member_notifications" },
-                (payload: any) => {
-          qc.invalidateQueries({ queryKey: ["myNotifs"] });
-          if (payload.eventType === "INSERT") showSystemNotification(payload.new?.message); // إشعار على شاشة الموبايل
-        }
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "member_notifications" }, () => {
+        qc.invalidateQueries({ queryKey: ["myNotifs"] });
+      })
       .subscribe();
-
     return () => {
       supabase.removeChannel(channel);
     };
   }, [qc]);
+
+  // إظهار إشعار على شاشة الموبايل لكل تنبيه جديد لم يُعرض من قبل
+  // (يشمل التنبيهات التي وصلت أثناء انقطاع النت — تظهر فور عودة الاتصال)
+  useEffect(() => {
+    if (!data?.length) return;
+    const KEY = "notif-shown-ids";
+    const firstRun = !localStorage.getItem(KEY);
+    let shown: string[] = [];
+    try { shown = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch {}
+    const fresh = data.filter((n) => !n.read && !shown.includes(n.id));
+    if (!firstRun) fresh.slice(0, 5).reverse().forEach((n) => showSystemNotification(n.message, "notif-" + n.id));
+    localStorage.setItem(KEY, JSON.stringify([...new Set([...data.map((n) => n.id), ...shown])].slice(0, 200)));
+  }, [data]);
 
   async function click(n) {
   setOpen(false);
