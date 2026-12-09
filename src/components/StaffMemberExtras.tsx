@@ -504,6 +504,7 @@ export function PrepDetail({ id, onClose }: { id: string | null; onClose: () => 
                   <button disabled={idx >= list.length - 1} onClick={() => setCurrentId(list[idx + 1].id)} className="rounded-lg bg-muted px-2 py-1 font-bold disabled:opacity-40">▶ التالي</button>
                 </div>
               )}
+                          {myId && <SuggestionComments suggestionId={data.id} userId={myId} canModerate defaultOpen />}
             </div>
           </DialogHeader>
 
@@ -1015,6 +1016,7 @@ export function PersonDialog({ person, mode, onClose }: { person?: { id: string;
     <Dialog open={!!mode} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{isNew ? "➕ إضافة خادم" : `✏️ تعديل بيانات ${person?.full_name ?? ""}`}</DialogTitle></DialogHeader>
+                {loading && <p className="rounded-xl bg-muted p-2 text-center text-sm font-bold">⏳ جاري تحميل البيانات المسجلة...</p>}
         {loading && <p className="rounded-xl bg-muted p-2 text-center text-sm font-bold">⏳ جاري تحميل البيانات المسجلة...</p>}
         <div className="space-y-3">
           <label className="block text-sm font-bold">الاسم *<input className={inp} value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
