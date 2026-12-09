@@ -1,12 +1,14 @@
-const CACHE_NAME = "angel-rewards-cache-v2";
+const CACHE_NAME = "angel-rewards-cache-v3";
 
 // الملفات الأساسية لتشغيل واجهة التطبيق
 const PRECACHE_ASSETS = [
   "/",
   "/manifest.webmanifest",
   "/favicon.png.jpeg",
-  "/icon-192.png.jpeg",
-  "/icon-512.png.jpeg"
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/apple-touch-icon.png"
 ];
 
 // عند تثبيت الـ Service Worker لأول مرة
@@ -87,13 +89,30 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
+// استقبال إشعار من السيرفر (Web Push) حتى لو التطبيق مقفول — جاهز للمرحلة الثانية
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "أبطال الملاك 🔔", {
+      body: data.body || "",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      dir: "rtl",
+      lang: "ar",
+      data: { url: data.url || "/" },
+    })
+  );
+});
+
 // فتح التطبيق عند الضغط على الإشعار
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) { if ("focus" in c) return c.focus(); }
-      return self.clients.openWindow("/servant");
+      return self.clients.openWindow(url);
     })
   );
 });
