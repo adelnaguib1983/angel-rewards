@@ -816,6 +816,7 @@ export function ReadingPlanner() {
     const { error } = await supabase.from("daily_readings").upsert({ reading_date: date, book_nr: book, book_name: bk[1], chapter, points, created_by: user.id }, { onConflict: "reading_date" });
     if (error) return toast.error(error.message);
     toast.success("تم حفظ قراءة اليوم");
+    localStorage.setItem("reading-planner-last", JSON.stringify({ book, chapter, points }));
     qc.invalidateQueries({ queryKey: ["readings-plan"] });
     qc.invalidateQueries({ queryKey: ["today-reading"] });
   };
@@ -940,36 +941,44 @@ export function PersonDialog({ person, mode, onClose }: { person?: { id: string;
   const qc = useQueryClient();
   const [f, setF] = useState({ name: "", year: "", birth: "", phone: "", address: "", phone2: "", notes: "" });
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
   useEffect(() => {
     setF({ name: person?.full_name ?? "", year: person?.academic_year ?? "", birth: person?.birth_date ?? "", phone: "", address: "", phone2: "", notes: "" });
-    if (person?.id && mode) {
-      supabase.from("profiles").select("full_name, academic_year, birth_date, phone, address").eq("id", person.id).maybeSingle().then(({ data }) => {
-        if (data) {
-          setF((x) => ({
-            ...x,
-            name: data.full_name ?? x.name,
-            year: data.academic_year ?? x.year,
-            birth: data.birth_date ?? x.birth,
-            phone: data.phone ?? "",
-            address: data.address ?? "",
-          }));
-        }
-      });
-      supabase.rpc("staff_get_extra", { _id: person.id }).then(({ data }) => {
-        const r = data?.[0];
-        if (r) setF((x) => ({ ...x, phone2: r.phone2 ?? "", notes: r.staff_notes ?? "" }));
-      });
-    }
+    if (!person?.id || !mode) return;
+    setLoading(true);
+    // دالة آمنة تجيب كل البيانات المسجلة (الميلاد والعنوان والأرقام والملاحظات) دفعة واحدة
+    supabase.rpc("staff_get_person", { _id: person.id }).then(async ({ data, error }) => {
+      let r = data?.[0];
+      if (error || !r) {
+        // احتياطي لو لم يتم تشغيل ملف SQL بعد
+        const { data: p } = await supabase.from("profiles").select("full_name, academic_year, phone").eq("id", person.id).maybeSingle();
+        const { data: ex } = await supabase.rpc("staff_get_extra", { _id: person.id });
+        r = { ...(p ?? {}), ...(ex?.[0] ?? {}) };
+      }
+      setF((x) => ({
+        ...x,
+        name: r.full_name ?? x.name,
+        year: r.academic_year ?? x.year,
+        birth: r.birth_date ?? x.birth,
+        phone: r.phone ?? "",
+        address: r.address ?? "",
+        phone2: r.phone2 ?? "",
+        notes: r.staff_notes ?? "",
+      }));
+      setLoading(false);
+    });
   }, [person?.id, mode]);
 
   const inp = "w-full rounded-xl border-2 border-border bg-background px-3 py-2";
   const isNew = mode === "servant" && !person;
 
   const save = async () => {
+        if (loading) return toast.message("انتظر لحظة حتى تكتمل البيانات المسجلة...");
     if (!f.name.trim()) return toast.error("الاسم مطلوب");
-    if (!f.birth) return toast.error("تاريخ الميلاد مطلوب");
-    if (!f.phone.trim()) return toast.error("رقم الهاتف مطلوب");
-    if (!f.address.trim()) return toast.error("العنوان مطلوب");
+    // في الإضافة الجديدة كل الحقول مطلوبة؛ في التعديل الحقل الفاضي يحتفظ بقيمته المسجلة
+    if (isNew && !f.birth) return toast.error("تاريخ الميلاد مطلوب");
+    if (isNew && !f.phone.trim()) return toast.error("رقم الهاتف مطلوب");
+    if (isNew && !f.address.trim()) return toast.error("العنوان مطلوب");
 
     if (f.phone && !/^01[0125][0-9]{8}$/.test(f.phone)) return toast.error("رقم الموبايل غير صحيح");
     if (f.phone2 && !/^0[0-9]{8,10}$/.test(f.phone2)) return toast.error("الرقم الإضافي غير صحيح");
@@ -991,6 +1000,7 @@ export function PersonDialog({ person, mode, onClose }: { person?: { id: string;
     <Dialog open={!!mode} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{isNew ? "➕ إضافة خادم" : `✏️ تعديل بيانات ${person?.full_name ?? ""}`}</DialogTitle></DialogHeader>
+        {loading && <p className="rounded-xl bg-muted p-2 text-center text-sm font-bold">⏳ جاري تحميل البيانات المسجلة...</p>}
         <div className="space-y-3">
           <label className="block text-sm font-bold">الاسم *<input className={inp} value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           {mode === "edit" && f.year !== "" && <label className="block text-sm font-bold">المرحلة<select className={inp} value={f.year} onChange={(e) => setF({ ...f, year: e.target.value })}>{YEARS3.map((y) => <option key={y}>{y}</option>)}</select></label>}
