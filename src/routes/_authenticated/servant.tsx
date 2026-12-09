@@ -73,9 +73,16 @@ const SERVANT_TABS = [
     activeClass: "border-emerald-600 bg-emerald-600 text-white shadow-md",
   },
   {
+    key: "member_sugg",
+    icon: "🧒",
+    label: "اقتراحات المخدومين",
+    colorClass: "border-yellow-400 bg-yellow-50/90 text-yellow-950 hover:bg-yellow-100",
+    activeClass: "border-yellow-600 bg-yellow-600 text-white shadow-md",
+  },
+  {
     key: "suggest",
     icon: "💡",
-    label: "الاقتراحات",
+    label: "اقتراحات الخدام",
     colorClass: "border-amber-400 bg-amber-50/90 text-amber-950 hover:bg-amber-100",
 
     activeClass: "border-amber-600 bg-amber-600 text-white shadow-md",
@@ -238,7 +245,7 @@ function ServantPage() {
           .not("birth_date", "is", null),
         supabase
           .from("suggestions")
-          .select("id, created_at")
+                  .select("id, created_at, user_id, profiles:user_id(account_type)")
           .order("created_at", { ascending: false })
           .limit(20),
       ]);
@@ -248,7 +255,9 @@ function ServantPage() {
       const todayBdays = (birthdaysRes.data ?? []).filter(
         (b: any) => typeof b.birth_date === "string" && b.birth_date.slice(5, 10) === monthDay
       );
-      const recentSuggestions = pendingSuggRes.data ?? [];
+            const allSugg = pendingSuggRes.data ?? [];
+      const recentSuggestions = allSugg.filter((s: any) => s.profiles?.account_type === "servant");
+      const memberSuggestions = allSugg.filter((s: any) => s.profiles?.account_type !== "servant");
 
       return {
         prep: {
@@ -266,6 +275,10 @@ function ServantPage() {
         suggest: {
           count: recentSuggestions.length,
           signature: recentSuggestions.map((s: any) => s.id).join(","),
+        },
+                member_sugg: {
+          count: memberSuggestions.length,
+          signature: memberSuggestions.map((s: any) => s.id).join(","),
         },
       };
     },
@@ -407,8 +420,10 @@ function ServantPage() {
         return <DailyAttendanceSection />;
       case "fasts":
         return <ChurchFasts userId={me.user.id} />;
+           case "member_sugg":
+        return <ServantSuggestionsTab userId={me.user.id} audience="member" />;
       case "suggest":
-        return <ServantSuggestionsTab userId={me.user.id} />;
+        return <ServantSuggestionsTab userId={me.user.id} audience="servant" />;
       case "ai_quiz":
         return <AiQuizGeneratorSection />;
       case "read":
