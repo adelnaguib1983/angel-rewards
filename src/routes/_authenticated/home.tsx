@@ -34,6 +34,7 @@ import { Birthdays, DailyReadings, QuizLeague, SuggestionForm, TodayReadingCard 
 import { StreakBadges, WeeklyCoach } from "@/components/HomeExtras";
 import { WelcomeVoice } from "@/components/WelcomeVoice";
 import { DirectMessages } from "@/components/DirectMessages";
+import { isOffline, queueOfflineInsert } from "@/lib/offline-queue";
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
     meta: [
@@ -573,15 +574,16 @@ function Tracker({
   });
 
   const add = useMutation({
-    mutationFn: async (v: { activity: string; week: number; verse?: string }) => {
-      const { error } = await supabase.from("activity_logs").insert({
-        user_id: userId,
-        year: ym.y,
-        month: ym.m,
-        activity: v.activity,
-        week: v.week,
-        verse: v.verse ?? null,
-      });
+       mutationFn: async (v: { activity: string; week: number; verse?: string }) => {
+      const row = { user_id: userId, year: ym.y, month: ym.m, activity: v.activity, week: v.week, verse: v.verse ?? null };
+      // بدون إنترنت: نحفظ على الجهاز ونرفع تلقائيًا عند عودة الشبكة
+      if (isOffline()) {
+        queueOfflineInsert("activity_logs", row);
+        qc.setQueryData(["logs", ym.y, ym.m], (old: any) => [...(old ?? []), { ...row, id: `offline-${Date.now()}`, created_at: new Date().toISOString() }]);
+        toast.message("📴 تم الحفظ على جهازك وسيُرفع تلقائيًا عند عودة الإنترنت");
+        return;
+      }
+      const { error } = await supabase.from("activity_logs").insert(row);
       if (error) throw error;
     },
     onSuccess: (_d, v) => {
