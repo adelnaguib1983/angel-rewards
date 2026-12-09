@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ServantsAbsenceAlertButton } from "@/components/AbsenceAlertButtons";
 import { AddMemberButton, BirthdaysButton, PersonDialog, PrepArchive, PrepDetail, QuizLeague, ReadingPlanner, ServantsManager, SuggestionDetail, VisitArchive, VisitHistoryDialog, removeMember } from "@/components/StaffMemberExtras";
+import { showSystemNotification } from "@/lib/pushNotify";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { AcademicStagesManager, WheelQuestionsManager } from "@/components/AdminStagesAndWheel";
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -150,7 +151,8 @@ useEffect(() => {
     if (!me?.isAdmin) return;
     const ch = supabase.channel("admin-notif")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, (payload) => {
-        toast.info((payload.new as { message: string }).message);
+                toast.info((payload.new as { message: string }).message);
+        showSystemNotification((payload.new as { message: string }).message);
         qc.invalidateQueries();
       }).subscribe();
     return () => { supabase.removeChannel(ch); };
