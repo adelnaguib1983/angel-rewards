@@ -219,17 +219,24 @@ export function SuggestionForm() {
   const [images, setImages] = useState<string[]>([]);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
-  const rec = useRecorder();
+  const [myId, setMyId] = useState<string>("");
+  const [gallery, setGallery] = useState<string[] | null>(null);
 
   const [busy, setBusy] = useState(false);
   const { data: mine } = useQuery({
     queryKey: ["my-suggestions"],
-    queryFn: async () => (await supabase.from("suggestions").select("*").order("created_at", { ascending: false }).limit(20)).data ?? [],
+    staleTime: 0,
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return [];
+      setMyId(user.id);
+      return (await supabase.from("suggestions").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20)).data ?? [];
+    },
   });
 
   const send = async () => {
     if (!body.trim() && !images.length && !audioFile && !videoFile) {
-      return toast.error("اكتب اقتراحك أو أرفق وسائط");
+      return toast.error("اكتب اقتراحك أو أرفق صورة / فويس / فيديو");
     }
     setBusy(true);
     try {
@@ -238,8 +245,6 @@ export function SuggestionForm() {
 
       let audio_url: string | null = null;
       let video_url: string | null = null;
-
-      // رفع الملفات الصوتية والمرئية إن وُجدت
       if (audioFile) audio_url = await uploadServantMedia(audioFile, user.id);
       if (videoFile) video_url = await uploadServantMedia(videoFile, user.id);
 
@@ -258,6 +263,7 @@ export function SuggestionForm() {
       setAudioFile(null);
       setVideoFile(null);
       qc.invalidateQueries({ queryKey: ["my-suggestions"] });
+      qc.invalidateQueries({ queryKey: ["servant-suggestions-feed"] });
     } catch (err: any) {
       toast.error(err.message || "فشل إرسال الاقتراح");
     } finally {
@@ -269,47 +275,31 @@ export function SuggestionForm() {
     <section className={card}>
       <h2 className="mb-3 text-xl font-extrabold">💡 اقتراحات</h2>
       <Textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="اكتب اقتراحك لتطوير الخدمة أو الأنشطة..." className="min-h-28" />
-      <div className="mt-2 flex flex-wrap gap-2">
-        {images.map((s, i) => (
-          <div key={i} className="relative">
-            <img src={s} alt="" className="h-20 w-20 rounded-xl object-cover" />
-            <button onClick={() => setImages(images.filter((_, j) => j !== i))} className="absolute -left-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-destructive text-xs text-destructive-foreground">✕</button>
-          </div>
-        ))}
-        {images.length < 4 && (
-          <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-border text-center text-xs font-bold hover:bg-muted">
-            📷<br />صورة
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={async (e) => {
-                const files = Array.from(e.target.files ?? []).slice(0, 4 - images.length);
-                try {
-                  setImages([...images, ...(await Promise.all(files.map((f) => fileToDataUrl(f, 900, 0.75))))]);
-                } catch (err) {
-                  toast.error(err.message);
-                }
-                e.target.value = "";
-              }}
-            />
-          </label>
-        )}
+      <div className="mt-2">
+        <AttachmentsPicker images={images} setImages={setImages} audioFile={audioFile} setAudioFile={setAudioFile} videoFile={videoFile} setVideoFile={setVideoFile} />
       </div>
-      <button disabled={busy} onClick={send} className="pop mt-3 w-full rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground disabled:opacity-60">{busy ? "..." : "إرسال الاقتراح"}</button>
+      <button disabled={busy} onClick={send} className="pop mt-3 w-full rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground disabled:opacity-60">{busy ? "جاري الإرسال..." : "إرسال الاقتراح"}</button>
       {!!mine?.length && (
         <div className="mt-4 space-y-2">
           <h3 className="font-bold">اقتراحاتي السابقة</h3>
           {mine.map((s) => (
-            <div key={s.id} className="rounded-xl bg-muted p-2 text-sm space-y-2">
+            <div key={s.id} className="space-y-2 rounded-xl bg-muted p-2 text-sm">
               <p className="whitespace-pre-wrap">{s.body}</p>
+              {!!s.images?.length && (
+                <div className="flex flex-wrap gap-2">
+                  {s.images.map((src, i) => <img key={i} src={src} alt="" onClick={() => setGallery(s.images)} className="h-16 w-16 cursor-zoom-in rounded-lg object-cover" />)}
+                </div>
+              )}
               {s.audio_url && <MediaView src={s.audio_url} kind="audio" />}
+              {s.video_url && <MediaView src={s.video_url} kind="video" />}
+              {s.reply && <div className="rounded-lg bg-accent/40 p-2"><b>رد الخدام:</b> {s.reply}</div>}
               <div className="text-[10px] text-muted-foreground">{fmt(s.created_at)}</div>
+              {myId && <SuggestionComments suggestionId={s.id} userId={myId} />}
             </div>
           ))}
         </div>
       )}
+      <ImageLightbox images={gallery} title="صور الاقتراح" onClose={() => setGallery(null)} />
     </section>
   );
 }
