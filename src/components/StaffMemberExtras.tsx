@@ -13,7 +13,7 @@ import { buildWhatsAppUrl, WHATSAPP_TEMPLATES } from "@/lib/whatsapp";
 
 import { MONTHS, cairoDate, fileToDataUrl } from "@/lib/app";
 import { ImageLightbox } from "@/components/ImageLightbox";
-
+import { AttachmentsPicker, SuggestionComments } from "@/components/ServantSuggestionsTab";
 const card = "pop float-in rounded-3xl border-2 border-border bg-card p-5";
 const METHOD = { call: "📞 مكالمة", visit: "🏠 زيارة", message: "💬 رسالة" };
 const fmt = (d) => new Date(d).toLocaleString("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" });
