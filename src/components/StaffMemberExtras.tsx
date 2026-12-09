@@ -320,7 +320,10 @@ export function SuggestionDetail({ id, onClose }: { id: string | null; onClose: 
   const [replying, setReplying] = useState(false);
   const [gallery, setGallery] = useState<string[] | null>(null);
   const [deleting, setDeleting] = useState(false);
-
+  const [myId, setMyId] = useState("");
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: u }) => setMyId(u.user?.id ?? ""));
+  }, []);
   const { data } = useQuery({
     queryKey: ["suggestion", id],
     enabled: !!id,
@@ -405,6 +408,7 @@ export function SuggestionDetail({ id, onClose }: { id: string | null; onClose: 
                 </div>
               )}
 
+            {myId && <SuggestionComments suggestionId={data.id} userId={myId} canModerate defaultOpen />}
               {/* زر الحذف */}
               <div className="pt-3 border-t border-border">
                 <button
