@@ -739,7 +739,13 @@ export function DailyReadings() {
   const today = cairoDate(new Date());
   const [reachedEnd, setReachedEnd] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [browse, setBrowse] = useState<[number, number]>([40, 1]);
+    const [browse, setBrowse] = useState<[number, number]>(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem("bible-browse") || "null");
+      if (Array.isArray(s) && s.length === 2) return s as [number, number];
+    } catch {}
+    return [40, 1];
+  });
   const { data: reading } = useQuery({
     queryKey: ["daily-reading-today", today],
     queryFn: async () => (await supabase.from("daily_readings").select("*").eq("reading_date", today).maybeSingle()).data,
@@ -793,7 +799,7 @@ export function DailyReadings() {
       </section>
       <section className={card}>
         <h2 className="mb-2 text-xl font-extrabold">✝️ الكتاب المقدس كاملًا (العهدين)</h2>
-        <div className="mb-3"><BookPicker book={browse[0]} chapter={browse[1]} onChange={(b, c) => setBrowse([b, c])} /></div>
+              <div className="mb-3"><BookPicker book={browse[0]} chapter={browse[1]} onChange={(b, c) => { setBrowse([b, c]); localStorage.setItem("bible-browse", JSON.stringify([b, c])); }} /></div>
         <ChapterText book={browse[0]} chapter={browse[1]} />
       </section>
     </div>
@@ -810,6 +816,21 @@ export function ReadingPlanner() {
     queryKey: ["readings-plan"],
     queryFn: async () => (await supabase.from("daily_readings").select("*").order("reading_date", { ascending: false }).limit(30)).data ?? [],
   });
+
+  // الرجوع تلقائيًا لآخر سفر وإصحاح تم اختياره بدل متى ١
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    if (restored) return;
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem("reading-planner-last") || "null"); } catch {}
+    if (!last && data?.length) {
+      const r = [...data].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+      last = { book: r.book_nr, chapter: r.chapter, points: r.points };
+    }
+    if (!last && !data) return; // ننتظر تحميل البيانات
+    setRestored(true);
+    if (last) { setBook(last.book); setChapter(last.chapter); if (last.points != null) setPoints(last.points); }
+  }, [data, restored]);
   const bk = ALL_BOOKS.find((b) => b[0] === book);
   const save = async () => {
     const { data: { user } } = await supabase.auth.getUser();
