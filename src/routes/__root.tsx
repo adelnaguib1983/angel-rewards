@@ -18,7 +18,9 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { installGlobalFx, fxMuted, setFxMuted } from "../lib/globalFx";
 import { loadAcademicStages } from "../lib/app";
 import { IosInstallHint } from "@/components/IosInstallHint";
-
+import { InstallAppButton } from "@/components/InstallAppButton";
+import { flushOfflineQueue } from "../lib/offline-queue";
+import { toast } from "sonner";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -101,8 +103,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", type: "image/jpeg", href: "/favicon.png.jpeg" },
-     { rel: "apple-touch-icon", href: "/apple-touch.png.jpeg" },
+         { rel: "icon", type: "image/png", href: "/icon-192.png" },
+    { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -185,6 +187,19 @@ function RootComponent() {
     }
   }, []);
 
+  // 3-ب. رفع العمليات المحفوظة بدون إنترنت فور عودة الشبكة
+  useEffect(() => {
+    const run = () =>
+      flushOfflineQueue().then((n) => {
+        if (n > 0) {
+          toast.success(`تم رفع ${n} عملية محفوظة من وقت انقطاع النت ✅`);
+          queryClient.invalidateQueries();
+        }
+      });
+    run();
+    window.addEventListener("online", run);
+    return () => window.removeEventListener("online", run);
+  }, [queryClient]);
   // 5. المؤثرات البصرية والصوتية لكل أنشطة التطبيق + تحميل المراحل الدراسية
   const [fxOff, setFxOff] = useState(false);
   const [, setStagesReady] = useState(0);
@@ -199,7 +214,7 @@ function RootComponent() {
       <Outlet />
       <Toaster position="top-center" richColors />
       <IosInstallHint />
-
+      <InstallAppButton />
       <button type="button" onClick={() => { const n = !fxOff; setFxOff(n); setFxMuted(n); }} aria-label="المؤثرات الصوتية" className="fixed bottom-20 left-3 z-50 grid h-10 w-10 place-items-center rounded-full border-2 border-border bg-card text-lg shadow-lg">
         {fxOff ? "🔇" : "🔊"}
       </button>
