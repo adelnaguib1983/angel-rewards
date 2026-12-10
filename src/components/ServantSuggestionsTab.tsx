@@ -267,14 +267,14 @@ export function ServantSuggestionsTab({ userId, audience = "servant" }: { userId
     queryFn: async () => {
       const { data, error } = await supabase
         .from("suggestions")
-        .select("id, body, images, audio_url, video_url, target_type, created_at, user_id, reply, replied_at")
+               .select("id, body, images, audio_url, video_url, target_type, origin, created_at, user_id, reply, replied_at")
         .order("created_at", { ascending: false })
         .limit(300);
       if (error) throw error;
       const authors = await loadAuthors((data ?? []).map((s) => s.user_id));
       return (data ?? [])
         .map((s) => ({ ...s, author: authors[s.user_id] }))
-        .filter((s) => (isMembers ? s.author?.account_type !== "servant" : s.author?.account_type === "servant"));
+               .filter((s) => (isMembers ? s.origin === "member" : s.origin === "servant"));
     },
   });
 
@@ -307,7 +307,7 @@ export function ServantSuggestionsTab({ userId, audience = "servant" }: { userId
         images,
         audio_url,
         video_url,
-        target_type: publishTarget === "all" ? "all" : "all_servants",
+              origin: "servant",
       });
       if (error) throw error;
       toast.success("تم إرسال الاقتراح بنجاح!");
