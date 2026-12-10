@@ -839,12 +839,24 @@ function AdjLog() {
 function Gifts() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["admin-gifts"], queryFn: async () => (await supabase.from("gifts").select("*").order("cost")).data ?? [] });
-  const [f, setF] = useState({ name: "", emoji: "🎁", description: "", cost: 100, stock: 10 });
+  const [f, setF] = useState({ name: "", emoji: "🎁", description: "", cost: 100, stock: 10, image_url: "" });
+  const [viewImg, setViewImg] = useState<string[] | null>(null);
+  const pickImage = async (file: File | undefined, onDone: (url: string) => void) => {
+    if (!file) return;
+    try { onDone(await fileToDataUrl(file, 600, 0.8)); } catch (e) { toast.error((e as Error).message); }
+  };
+  const del = async (g: { id: string; name: string }) => {
+    if (!confirm(`مسح هدية «${g.name}» نهائيًا؟\nتنبيه: طلبات الاستبدال القديمة الخاصة بها هتتمسح كمان. لو عايز تحتفظ بيها استخدم «إخفاء».`)) return;
+    const { error } = await supabase.from("gifts").delete().eq("id", g.id);
+    if (error) return toast.error("فشل المسح: " + error.message);
+    toast.success("تم مسح الهدية ✅");
+    qc.invalidateQueries();
+  };
   const add = async () => {
     if (!f.name.trim()) return toast.error("اكتب اسم الهدية");
     const { error } = await supabase.from("gifts").insert(f);
     if (error) return toast.error(error.message);
-    setF({ name: "", emoji: "🎁", description: "", cost: 100, stock: 10 }); qc.invalidateQueries();
+    setF({ name: "", emoji: "🎁", description: "", cost: 100, stock: 10, image_url: "" }); qc.invalidateQueries();
   };
   const upd = async (id: string, patch: Record<string, unknown>) => {
     const { error } = await supabase.from("gifts").update(patch).eq("id", id);
@@ -859,16 +871,37 @@ function Gifts() {
         <Input type="number" value={f.stock} onChange={(e) => setF({ ...f, stock: +e.target.value })} placeholder="الكمية" />
         <button onClick={add} className="rounded-xl bg-primary font-bold text-primary-foreground">+ إضافة</button>
         <Input className="md:col-span-6" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="وصف (اختياري)" />
+        <div className="flex items-center gap-3 md:col-span-6">
+          <label className="cursor-pointer rounded-xl border-2 border-dashed border-border px-3 py-2 text-sm font-bold hover:bg-muted">
+            📷 {f.image_url ? "تغيير صورة الهدية" : "إضافة صورة للهدية"}
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickImage(e.target.files?.[0], (url) => setF({ ...f, image_url: url })); e.target.value = ""; }} />
+          </label>
+          {f.image_url && (
+            <>
+              <img src={f.image_url} alt="" className="h-14 w-14 rounded-xl object-cover" />
+              <button type="button" onClick={() => setF({ ...f, image_url: "" })} className="text-xs font-bold text-destructive">✕ إزالة الصورة</button>
+            </>
+          )}
+        </div>
       </div>
       {data?.map((g) => (
         <div key={g.id} className={`${card} flex flex-wrap items-center gap-3 ${g.active ? "" : "opacity-50"}`}>
-          <span className="text-3xl">{g.emoji}</span>
+          {g.image_url
+            ? <img src={g.image_url} alt="" onClick={() => setViewImg([g.image_url])} className="h-14 w-14 cursor-zoom-in rounded-xl object-cover" />
+            : <span className="text-3xl">{g.emoji}</span>}
           <b className="flex-1">{g.name}</b>
+          <label className="cursor-pointer rounded-xl bg-muted px-3 py-1.5 text-sm font-bold">
+            📷 {g.image_url ? "تغيير الصورة" : "إضافة صورة"}
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickImage(e.target.files?.[0], (url) => upd(g.id, { image_url: url })); e.target.value = ""; }} />
+          </label>
+          {g.image_url && <button onClick={() => upd(g.id, { image_url: null })} className="rounded-xl bg-muted px-3 py-1.5 text-sm font-bold">إزالة الصورة</button>}
           <label className="text-xs">النقاط <Input type="number" className="w-24" defaultValue={g.cost} onBlur={(e) => +e.target.value !== g.cost && upd(g.id, { cost: +e.target.value })} /></label>
           <label className="text-xs">الكمية <Input type="number" className="w-20" defaultValue={g.stock} onBlur={(e) => +e.target.value !== g.stock && upd(g.id, { stock: +e.target.value })} /></label>
           <button onClick={() => upd(g.id, { active: !g.active })} className="rounded-xl bg-muted px-3 py-1.5 text-sm font-bold">{g.active ? "إخفاء" : "إظهار"}</button>
+          <button onClick={() => del(g)} className="rounded-xl bg-destructive px-3 py-1.5 text-sm font-bold text-destructive-foreground">🗑️ مسح</button>
         </div>
       ))}
+      <ImageLightbox images={viewImg} title="صورة الهدية" onClose={() => setViewImg(null)} />
     </div>
   );
 }
