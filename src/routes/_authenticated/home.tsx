@@ -901,7 +901,9 @@ function Shop() {
           const can = bal >= g.cost && g.stock > 0;
           return (
             <div key={g.id} className="pop flex flex-col rounded-3xl border-2 border-border bg-card p-5 text-center">
-              <div className="text-6xl">{g.emoji}</div>
+                          {g.image_url
+                ? <img src={g.image_url} alt={g.name} className="mx-auto h-28 w-28 rounded-2xl object-cover" />
+                : <div className="text-6xl">{g.emoji}</div>}
               <div className="mt-2 font-display text-lg font-extrabold">{g.name}</div>
               <div className="flex-1 text-xs text-muted-foreground">{g.description}</div>
               <div className="mt-3 font-display text-2xl font-extrabold text-primary">{g.cost} ⭐</div>
