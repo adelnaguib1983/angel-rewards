@@ -307,6 +307,8 @@ export function ServantSuggestionsTab({ userId, audience = "servant" }: { userId
         images,
         audio_url,
         video_url,
+        target_type: publishTarget === "all" ? "all" : "all_servants",
+
               origin: "servant",
       });
       if (error) throw error;
