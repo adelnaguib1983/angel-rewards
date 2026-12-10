@@ -245,7 +245,7 @@ function ServantPage() {
           .not("birth_date", "is", null),
         supabase
           .from("suggestions")
-                  .select("id, created_at, user_id, profiles:user_id(account_type)")
+                           .select("id, created_at, origin")
           .order("created_at", { ascending: false })
           .limit(20),
       ]);
@@ -256,9 +256,8 @@ function ServantPage() {
         (b: any) => typeof b.birth_date === "string" && b.birth_date.slice(5, 10) === monthDay
       );
             const allSugg = pendingSuggRes.data ?? [];
-      const recentSuggestions = allSugg.filter((s: any) => s.profiles?.account_type === "servant");
-      const memberSuggestions = allSugg.filter((s: any) => s.profiles?.account_type !== "servant");
-
+           const recentSuggestions = allSugg.filter((s: any) => s.origin === "servant");
+      const memberSuggestions = allSugg.filter((s: any) => s.origin === "member");
       return {
         prep: {
           count: othersPreps.length,
