@@ -9,7 +9,7 @@ export const getRouter = () => {
     defaultOptions: {
       queries: {
         gcTime: 1000 * 60 * 60 * 24 * 7,
-        staleTime: 1000 * 60 * 60 * 24,
+        staleTime:  * 60, * 60 * 60 * 24,
         networkMode: "offlineFirst",
         retry: false,
       },
