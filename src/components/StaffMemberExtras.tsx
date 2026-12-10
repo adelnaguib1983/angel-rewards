@@ -504,7 +504,7 @@ export function PrepDetail({ id, onClose }: { id: string | null; onClose: () => 
                   <button disabled={idx >= list.length - 1} onClick={() => setCurrentId(list[idx + 1].id)} className="rounded-lg bg-muted px-2 py-1 font-bold disabled:opacity-40">▶ التالي</button>
                 </div>
               )}
-                          {myId && <SuggestionComments suggestionId={data.id} userId={myId} canModerate defaultOpen />}
+                        <SuggestionComments suggestionId={data.id} userId={myId} canModerate defaultOpen />}
             </div>
           </DialogHeader>
 
