@@ -230,7 +230,10 @@ export function SuggestionForm() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return [];
       setMyId(user.id);
-      return (await supabase.from("suggestions").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20)).data ?? [];
+            // المخدوم يشوف: اقتراحاته هو + اللي الخدام نشروه للجميع + اللي متوجه له بالاسم فقط
+      return (await supabase.from("suggestions").select("*")
+        .or(`and(user_id.eq.${user.id},origin.eq.member),target_user_id.eq.${user.id},and(target_type.eq.all,origin.eq.servant)`)
+        .order("created_at", { ascending: false }).limit(30)).data ?? [];
     },
   });
 
@@ -254,6 +257,8 @@ export function SuggestionForm() {
         audio_url,
         video_url,
         user_id: user.id,
+        origin: "member",
+        target_type: "all_servants",
       });
 
       if (error) throw error;
@@ -281,9 +286,10 @@ export function SuggestionForm() {
       <button disabled={busy} onClick={send} className="pop mt-3 w-full rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground disabled:opacity-60">{busy ? "جاري الإرسال..." : "إرسال الاقتراح"}</button>
       {!!mine?.length && (
         <div className="mt-4 space-y-2">
-          <h3 className="font-bold">اقتراحاتي السابقة</h3>
+                 <h3 className="font-bold">اقتراحاتي والاقتراحات الموجهة ليا</h3>
           {mine.map((s) => (
             <div key={s.id} className="space-y-2 rounded-xl bg-muted p-2 text-sm">
+              {s.user_id !== myId && <div className="text-[11px] font-bold text-primary">📣 من الخدام</div>}
               <p className="whitespace-pre-wrap">{s.body}</p>
               {!!s.images?.length && (
                 <div className="flex flex-wrap gap-2">
