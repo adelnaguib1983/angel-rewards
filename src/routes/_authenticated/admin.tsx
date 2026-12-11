@@ -728,6 +728,7 @@ function Redemptions() {
   const names = nameMap(members);
   const [filter, setFilter] = useState("all");
   const [openGift, setOpenGift] = useState<string | null>(null);
+  const [openUser, setOpenUser] = useState<string | null>(null);
   const { data } = useQuery({
     queryKey: ["admin-red"],
     queryFn: async () => {
@@ -743,7 +744,22 @@ function Redemptions() {
     toast.success(`تم التحديث: ${REDEEM_STATUS[status].label}`); qc.invalidateQueries();
   };
   const STATUS_LIST = [["pending", "قيد المراجعة"], ["approved", "مقبول"], ["delivered", "تم التسليم"], ["rejected", "مرفوض"]];
-  const list = data?.filter((r) => filter === "all" || r.status === filter) ?? [];
+  const all = data ?? [];
+  const list = all.filter((r) => filter === "all" || r.status === filter);
+  // كل هدايا الشخص (من غير المرفوض) وعدد مرات كل هدية
+  const userGifts = (uid: string) =>
+    Object.values(
+      all
+        .filter((r) => r.user_id === uid && r.status !== "rejected")
+        .reduce((acc, r) => {
+          const k = r.gift_id ?? "none";
+          if (!acc[k]) acc[k] = { name: r.gift_name ?? "هدية محذوفة", emoji: r.gift_emoji || "🎁", times: 0, points: 0 };
+          acc[k].times += 1;
+          acc[k].points += r.cost ?? 0;
+          return acc;
+        }, {} as Record<string, { name: string; emoji: string; times: number; points: number }>),
+    );
+  const isImg = (e: string) => e?.startsWith("http") || e?.startsWith("data:");
   // تجميع الطلبات تحت اسم كل هدية
   const groups = Object.values(
     list.reduce((acc, r) => {
@@ -758,7 +774,7 @@ function Redemptions() {
       <div className="mb-3 flex flex-wrap gap-2">
         {[["all", "الكل"], ...STATUS_LIST].map(([k, l]) => (
           <button key={k} onClick={() => setFilter(k)} className={`rounded-xl px-3 py-1.5 text-sm font-bold ${filter === k ? "bg-secondary text-secondary-foreground" : "bg-muted"}`}>
-            {l} ({k === "all" ? data?.length ?? 0 : data?.filter((r) => r.status === k).length ?? 0})
+            {l} ({k === "all" ? all.length : all.filter((r) => r.status === k).length})
           </button>
         ))}
       </div>
@@ -768,43 +784,77 @@ function Redemptions() {
           const open = openGift === g.key;
           return (
             <div key={g.key} className={card}>
-              <button type="button" onClick={() => setOpenGift(open ? null : g.key)} className="flex w-full flex-wrap items-center gap-2 text-right">
-                {g.emoji.startsWith("http") || g.emoji.startsWith("data:") ? <img src={g.emoji} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <span className="text-3xl">{g.emoji}</span>}
-                <b className="flex-1 text-lg">{g.name} ({g.rows.length})</b>
-                {STATUS_LIST.map(([k, l]) => {
-                  const n = g.rows.filter((r) => r.status === k).length;
-                  return n ? <span key={k} className={`rounded-full px-2 py-0.5 text-xs font-bold ${REDEEM_STATUS[k]?.cls}`}>{l}: {n}</span> : null;
-                })}
-                <span className="text-lg">{open ? "▲" : "▼"}</span>
+              <button type="button" onClick={() => setOpenGift(open ? null : g.key)} className="w-full text-right">
+                <div className="flex items-center gap-2">
+                  {isImg(g.emoji) ? <img src={g.emoji} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <span className="shrink-0 text-2xl">{g.emoji}</span>}
+                  <b className="min-w-0 flex-1 break-words text-base leading-snug">{g.name} ({g.rows.length})</b>
+                  <span className="shrink-0 text-sm">{open ? "▲" : "▼"}</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {STATUS_LIST.map(([k, l]) => {
+                    const n = g.rows.filter((r) => r.status === k).length;
+                    return n ? <span key={k} className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${REDEEM_STATUS[k]?.cls}`}>{l}: {n}</span> : null;
+                  })}
+                </div>
               </button>
               {open && STATUS_LIST.map(([k, l]) => {
                 const rows = g.rows.filter((r) => r.status === k);
                 if (!rows.length) return null;
+                // تجميع الطلبات باسم الشخص جوه كل حالة
+                const people = Object.values(
+                  rows.reduce((acc, r) => {
+                    if (!acc[r.user_id]) acc[r.user_id] = { uid: r.user_id, rows: [] };
+                    acc[r.user_id].rows.push(r);
+                    return acc;
+                  }, {} as Record<string, { uid: string; rows: any[] }>),
+                );
                 return (
                   <div key={k} className="mt-4">
-                    <h4 className="mb-2 border-b border-border pb-1 font-extrabold">{l} ({rows.length})</h4>
+                    <h4 className="mb-2 border-b border-border pb-1 text-sm font-extrabold">{l} ({rows.length})</h4>
                     <div className="space-y-2">
-                      {rows.map((r) => (
-                        <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/40 p-3">
-                          <div className="min-w-0 flex-1">
-                            <b>{names[r.user_id]?.full_name ?? "—"}</b>
-                            {r.user_times > 1 && (
-                              <span className="ms-2 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-900">
-                                🔁 استبدل {r.user_times} مرات{r.user_gift_times > 1 ? ` (منها ${r.user_gift_times} من الهدية دي)` : ""}
-                              </span>
+                      {people.map((p) => {
+                        const uKey = `${g.key}|${k}|${p.uid}`;
+                        const uOpen = openUser === uKey;
+                        return (
+                          <div key={p.uid} className="rounded-2xl bg-muted/40 p-3">
+                            <button type="button" onClick={() => setOpenUser(uOpen ? null : uKey)} className="flex w-full items-center gap-2 text-right">
+                              <b className="min-w-0 flex-1 break-words text-sm">{names[p.uid]?.full_name ?? "—"}</b>
+                              <span className="shrink-0 whitespace-nowrap rounded-full bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-900">🔁 {p.rows.length} {p.rows.length === 1 ? "مرة" : "مرات"}</span>
+                              <span className="shrink-0 text-xs">{uOpen ? "▲" : "▼"}</span>
+                            </button>
+                            {uOpen && (
+                              <div className="mt-3 space-y-3">
+                                <div className="rounded-xl bg-card p-2">
+                                  <div className="mb-1 text-xs font-bold text-muted-foreground">كل الهدايا اللي استبدلها · الرصيد الحالي: {names[p.uid]?.balance ?? "—"} نقطة</div>
+                                  <ul className="space-y-1">
+                                    {userGifts(p.uid).map((x, i) => (
+                                      <li key={i} className="flex items-center gap-2 text-sm">
+                                        {isImg(x.emoji) ? <img src={x.emoji} alt="" className="h-6 w-6 shrink-0 rounded object-cover" /> : <span className="shrink-0">{x.emoji}</span>}
+                                        <span className="min-w-0 flex-1 break-words">{x.name}</span>
+                                        <b className="shrink-0 whitespace-nowrap text-xs">{x.times} {x.times === 1 ? "مرة" : "مرات"} · {x.points} نقطة</b>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                                {p.rows.map((r) => (
+                                  <div key={r.id} className="rounded-xl bg-card p-2">
+                                    <div className="flex flex-wrap gap-2 text-center text-xs">
+                                      <div className="rounded-lg bg-muted px-2 py-1"><div className="text-muted-foreground">قبل</div><b className="text-sm">{r.balance_before}</b></div>
+                                      <div className="rounded-lg bg-muted px-2 py-1"><div className="text-muted-foreground">بعد</div><b className="text-sm text-primary">{r.balance_after}</b></div>
+                                    </div>
+                                    <div className="mt-1 text-xs text-muted-foreground">{r.cost} نقطة · {cairoDate(r.created_at)}{r.admin_note ? ` · ${r.admin_note}` : ""}</div>
+                                    <div className="mt-2 flex flex-wrap gap-2">
+                                      {r.status === "pending" && <button onClick={() => set(r.id, "approved")} className="rounded-xl bg-sky px-3 py-1 text-xs font-bold text-primary-foreground">قبول</button>}
+                                      {(r.status === "pending" || r.status === "approved") && <button onClick={() => set(r.id, "delivered")} className="rounded-xl bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">تم التسليم</button>}
+                                      {r.status !== "rejected" && r.status !== "delivered" && <button onClick={() => set(r.id, "rejected")} className="rounded-xl bg-destructive px-3 py-1 text-xs font-bold text-destructive-foreground">رفض</button>}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
                             )}
-                            <div className="mt-2 flex flex-wrap gap-2 text-center text-xs">
-                              <div className="rounded-xl bg-card px-2 py-1"><div className="text-muted-foreground">قبل الاستبدال</div><b className="text-base">{r.balance_before}</b></div>
-                              <div className="rounded-xl bg-card px-2 py-1"><div className="text-muted-foreground">بعد الاستبدال</div><b className="text-base text-primary">{r.balance_after}</b></div>
-                              <div className="rounded-xl bg-card px-2 py-1"><div className="text-muted-foreground">الرصيد الحالي</div><b className="text-base">{names[r.user_id]?.balance ?? "—"}</b></div>
-                            </div>
-                            <div className="mt-1 text-xs text-muted-foreground">{r.cost} نقطة · {cairoDate(r.created_at)}{r.admin_note ? ` · ${r.admin_note}` : ""}</div>
                           </div>
-                          {r.status === "pending" && <button onClick={() => set(r.id, "approved")} className="rounded-xl bg-sky px-3 py-1.5 text-sm font-bold text-primary-foreground">قبول</button>}
-                          {(r.status === "pending" || r.status === "approved") && <button onClick={() => set(r.id, "delivered")} className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground">تم التسليم</button>}
-                          {r.status !== "rejected" && r.status !== "delivered" && <button onClick={() => set(r.id, "rejected")} className="rounded-xl bg-destructive px-3 py-1.5 text-sm font-bold text-destructive-foreground">رفض</button>}
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -816,7 +866,6 @@ function Redemptions() {
     </div>
   );
 }
-
 
 /* ---------- Adjustments log ---------- */
 function AdjLog() {
