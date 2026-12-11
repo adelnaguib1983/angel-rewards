@@ -722,15 +722,19 @@ function Activities() {
   );
 }
 
-/* ---------- Redemptions ---------- */
 function Redemptions() {
   const qc = useQueryClient();
   const { data: members } = useMembers();
   const names = nameMap(members);
-  const [filter, setFilter] = useState("pending");
+  const [filter, setFilter] = useState("all");
+  const [openGift, setOpenGift] = useState<string | null>(null);
   const { data } = useQuery({
     queryKey: ["admin-red"],
-    queryFn: async () => (await supabase.from("redemptions").select("*, gifts(name, emoji)").order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_redemption_history");
+      if (error) throw error;
+      return data ?? [];
+    },
   });
   const set = async (id: string, status: string) => {
     const note = status === "rejected" ? prompt("سبب الرفض؟") ?? "" : null;
@@ -738,40 +742,81 @@ function Redemptions() {
     if (error) return toast.error(error.message);
     toast.success(`تم التحديث: ${REDEEM_STATUS[status].label}`); qc.invalidateQueries();
   };
+  const STATUS_LIST = [["pending", "قيد المراجعة"], ["approved", "مقبول"], ["delivered", "تم التسليم"], ["rejected", "مرفوض"]];
   const list = data?.filter((r) => filter === "all" || r.status === filter) ?? [];
+  // تجميع الطلبات تحت اسم كل هدية
+  const groups = Object.values(
+    list.reduce((acc, r) => {
+      const k = r.gift_id ?? "none";
+      if (!acc[k]) acc[k] = { key: k, name: r.gift_name ?? "هدية محذوفة", emoji: r.gift_emoji || "🎁", rows: [] };
+      acc[k].rows.push(r);
+      return acc;
+    }, {} as Record<string, { key: string; name: string; emoji: string; rows: any[] }>),
+  );
   return (
     <div>
       <div className="mb-3 flex flex-wrap gap-2">
-        {[["pending", "قيد المراجعة"], ["approved", "مقبول"], ["delivered", "تم التسليم"], ["rejected", "مرفوض"], ["all", "الكل"]].map(([k, l]) => (
+        {[["all", "الكل"], ...STATUS_LIST].map(([k, l]) => (
           <button key={k} onClick={() => setFilter(k)} className={`rounded-xl px-3 py-1.5 text-sm font-bold ${filter === k ? "bg-secondary text-secondary-foreground" : "bg-muted"}`}>
             {l} ({k === "all" ? data?.length ?? 0 : data?.filter((r) => r.status === k).length ?? 0})
           </button>
         ))}
       </div>
-      {!list.length && <p className="text-muted-foreground">لا توجد طلبات.</p>}
-      <div className="space-y-2">
-        {list.map((r) => (
-          <div key={r.id} className={`${card} flex flex-wrap items-center gap-3`}>
-            <span className="text-3xl">{r.gifts?.emoji}</span>
-            <div className="flex-1"><b>{names[r.user_id]?.full_name}</b> طلب <b>{r.gifts?.name}</b>
-              <div className="text-xs text-muted-foreground">{(() => { const bal = names[r.user_id]?.balance ?? 0; const counted = r.status !== "rejected"; const before = counted ? bal + r.cost : bal; const after = bal; return (
-  <div className="flex gap-2 text-center text-xs">
-    <div className="rounded-xl bg-muted px-2 py-1"><div className="text-muted-foreground">قبل الاستبدال</div><b className="text-base">{before}</b></div>
-    <div className="rounded-xl bg-muted px-2 py-1"><div className="text-muted-foreground">بعد الاستبدال</div><b className="text-base text-primary">{after}</b></div>
-    </div>); })()}</div>
-              <div className="text-xs text-muted-foreground">{r.cost} نقطة · {cairoDate(r.created_at)}{r.admin_note ? ` · ${r.admin_note}` : ""}</div></div>
-
-
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${REDEEM_STATUS[r.status]?.cls}`}>{REDEEM_STATUS[r.status]?.label}</span>
-            {r.status === "pending" && <button onClick={() => set(r.id, "approved")} className="rounded-xl bg-sky px-3 py-1.5 text-sm font-bold text-primary-foreground">قبول</button>}
-            {(r.status === "pending" || r.status === "approved") && <button onClick={() => set(r.id, "delivered")} className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground">تم التسليم</button>}
-            {r.status !== "rejected" && r.status !== "delivered" && <button onClick={() => set(r.id, "rejected")} className="rounded-xl bg-destructive px-3 py-1.5 text-sm font-bold text-destructive-foreground">رفض</button>}
-          </div>
-        ))}
+      {!groups.length && <p className="text-muted-foreground">لا توجد طلبات.</p>}
+      <div className="space-y-3">
+        {groups.map((g) => {
+          const open = openGift === g.key;
+          return (
+            <div key={g.key} className={card}>
+              <button type="button" onClick={() => setOpenGift(open ? null : g.key)} className="flex w-full flex-wrap items-center gap-2 text-right">
+                {g.emoji.startsWith("http") || g.emoji.startsWith("data:") ? <img src={g.emoji} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <span className="text-3xl">{g.emoji}</span>}
+                <b className="flex-1 text-lg">{g.name} ({g.rows.length})</b>
+                {STATUS_LIST.map(([k, l]) => {
+                  const n = g.rows.filter((r) => r.status === k).length;
+                  return n ? <span key={k} className={`rounded-full px-2 py-0.5 text-xs font-bold ${REDEEM_STATUS[k]?.cls}`}>{l}: {n}</span> : null;
+                })}
+                <span className="text-lg">{open ? "▲" : "▼"}</span>
+              </button>
+              {open && STATUS_LIST.map(([k, l]) => {
+                const rows = g.rows.filter((r) => r.status === k);
+                if (!rows.length) return null;
+                return (
+                  <div key={k} className="mt-4">
+                    <h4 className="mb-2 border-b border-border pb-1 font-extrabold">{l} ({rows.length})</h4>
+                    <div className="space-y-2">
+                      {rows.map((r) => (
+                        <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/40 p-3">
+                          <div className="min-w-0 flex-1">
+                            <b>{names[r.user_id]?.full_name ?? "—"}</b>
+                            {r.user_times > 1 && (
+                              <span className="ms-2 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-900">
+                                🔁 استبدل {r.user_times} مرات{r.user_gift_times > 1 ? ` (منها ${r.user_gift_times} من الهدية دي)` : ""}
+                              </span>
+                            )}
+                            <div className="mt-2 flex flex-wrap gap-2 text-center text-xs">
+                              <div className="rounded-xl bg-card px-2 py-1"><div className="text-muted-foreground">قبل الاستبدال</div><b className="text-base">{r.balance_before}</b></div>
+                              <div className="rounded-xl bg-card px-2 py-1"><div className="text-muted-foreground">بعد الاستبدال</div><b className="text-base text-primary">{r.balance_after}</b></div>
+                              <div className="rounded-xl bg-card px-2 py-1"><div className="text-muted-foreground">الرصيد الحالي</div><b className="text-base">{names[r.user_id]?.balance ?? "—"}</b></div>
+                            </div>
+                            <div className="mt-1 text-xs text-muted-foreground">{r.cost} نقطة · {cairoDate(r.created_at)}{r.admin_note ? ` · ${r.admin_note}` : ""}</div>
+                          </div>
+                          {r.status === "pending" && <button onClick={() => set(r.id, "approved")} className="rounded-xl bg-sky px-3 py-1.5 text-sm font-bold text-primary-foreground">قبول</button>}
+                          {(r.status === "pending" || r.status === "approved") && <button onClick={() => set(r.id, "delivered")} className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground">تم التسليم</button>}
+                          {r.status !== "rejected" && r.status !== "delivered" && <button onClick={() => set(r.id, "rejected")} className="rounded-xl bg-destructive px-3 py-1.5 text-sm font-bold text-destructive-foreground">رفض</button>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
+
 
 /* ---------- Adjustments log ---------- */
 function AdjLog() {
