@@ -3,7 +3,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 // ⬇️ حط هنا المفتاح العام (VAPID_PUBLIC_KEY) — ده مش سري، عادي يبقى في الكود
-export const VAPID_PUBLIC_KEY = "PASTE_PUBLIC_KEY_HERE";
+export const VAPID_PUBLIC_KEY = "=',b(pub));console.log";
 
 function b64uToBytes(s: string): Uint8Array {
   const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
