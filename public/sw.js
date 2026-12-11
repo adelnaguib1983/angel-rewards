@@ -101,6 +101,7 @@ self.addEventListener("push", (event) => {
       dir: "rtl",
       lang: "ar",
       data: { url: data.url || "/" },
+            tag: data.tag || undefined,
     })
   );
 });
