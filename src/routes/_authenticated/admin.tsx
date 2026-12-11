@@ -152,7 +152,7 @@ useEffect(() => {
     const ch = supabase.channel("admin-notif")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, (payload) => {
                 toast.info((payload.new as { message: string }).message);
-        showSystemNotification((payload.new as { message: string }).message);
+                showSystemNotification((payload.new as { message: string; id: string }).message, "admin-notif-" + (payload.new as { id: string }).id);
         qc.invalidateQueries();
       }).subscribe();
     return () => { supabase.removeChannel(ch); };
