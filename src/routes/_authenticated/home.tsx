@@ -941,6 +941,70 @@ function Shop() {
     </div>
   );
 }
+// تفاصيل البطل لما تدوس على اسمه في لوحة الشرف
+function MemberPointsDialog({ member, onClose }: { member: any; onClose: () => void }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["member-points-history", member?.id],
+    enabled: !!member?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("member_points_history", { _uid: member.id });
+      if (error) throw error;
+      return data;
+    },
+  });
+  const months = data?.months ?? [];
+  const gifts = data?.gifts ?? [];
+  const earned = months.reduce((s, x) => s + (x.points ?? 0), 0);
+  return (
+    <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-center text-xl">{member?.avatar} {member?.full_name}</DialogTitle>
+        </DialogHeader>
+        {isLoading && <p className="text-center text-muted-foreground">جاري التحميل...</p>}
+        {data && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-2xl bg-muted p-3">
+                <div className="text-xs text-muted-foreground">مجموع النقاط المكتسبة</div>
+                <b className="text-2xl text-primary">{earned}</b>
+              </div>
+              <div className="rounded-2xl bg-muted p-3">
+                <div className="text-xs text-muted-foreground">الرصيد الحالي</div>
+                <b className="text-2xl">{data.balance}</b>
+              </div>
+            </div>
+            <div>
+              <h4 className="mb-2 font-extrabold">📅 النقاط حسب الشهر</h4>
+              {!months.length && <p className="text-sm text-muted-foreground">لا توجد نقاط بعد.</p>}
+              <ul className="space-y-1.5">
+                {months.map((x) => (
+                  <li key={`${x.y}-${x.m}`} className="flex items-center justify-between rounded-xl bg-card p-2 ring-1 ring-border">
+                    <span className="font-bold">{MONTHS[x.m - 1]} {x.y}</span>
+                    <b className="text-primary">{x.points} نقطة</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h4 className="mb-2 font-extrabold">🎁 الهدايا اللي استبدلها</h4>
+              {!gifts.length && <p className="text-sm text-muted-foreground">لم يستبدل هدايا بعد.</p>}
+              <ul className="space-y-1.5">
+                {gifts.map((g, i) => (
+                  <li key={i} className="flex items-center gap-2 rounded-xl bg-card p-2 ring-1 ring-border">
+                    {g.emoji?.startsWith("http") || g.emoji?.startsWith("data:") ? <img src={g.emoji} alt="" className="h-8 w-8 shrink-0 rounded object-cover" /> : <span className="shrink-0 text-xl">{g.emoji || "🎁"}</span>}
+                    <span className="min-w-0 flex-1 break-words text-sm font-bold">{g.name ?? "هدية محذوفة"}</span>
+                    <span className="shrink-0 whitespace-nowrap text-xs">🔁 {g.times} {g.times === 1 ? "مرة" : "مرات"} · {g.points} نقطة</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function Board({ myId }: { myId: string }) {
   const [mode, setMode] = useState<"week" | "last" | "all">("week");
@@ -956,10 +1020,12 @@ function Board({ myId }: { myId: string }) {
     },
   });
   const medals = ["🥇", "🥈", "🥉"];
+    const [picked, setPicked] = useState<any>(null);
   const top = data?.slice(0, 5) ?? [];
 
   return (
     <div>
+            <MemberPointsDialog member={picked} onClose={() => setPicked(null)} />
       <h2 className="mb-3 text-center text-2xl font-extrabold">أوائل كل مرحلة</h2>
       <YearBoards myId={myId} />
       <h2 className="mb-3 text-center text-2xl font-extrabold">لوحة الشرف المجمعة</h2>
@@ -991,7 +1057,7 @@ function Board({ myId }: { myId: string }) {
       {!data?.length && <p className="text-center text-muted-foreground">لا توجد إنجازات بعد — كن الأول! 🚀</p>}
       <div className="mb-6 grid grid-cols-5 items-end gap-2 overflow-x-auto rounded-2xl bg-card p-3">
         {top.map((r, i) => (
-          <div key={r.id} className="min-w-16 text-center">
+                   <div key={r.id} onClick={() => setPicked(r)} style={{ cursor: "pointer" }} className="min-w-16 text-center">
             <div className="text-3xl md:text-5xl">{r.avatar}</div>
             <div className="name-shimmer truncate text-xs font-bold md:text-sm">{r.full_name}</div>
             <div
@@ -1015,7 +1081,7 @@ function Board({ myId }: { myId: string }) {
       </div>
       <ol className="space-y-2">
         {data?.map((r) => (
-          <li
+                   <li onClick={() => setPicked(r)} style={{ cursor: "pointer" }}
             key={r.id}
             className={`flex items-center gap-3 rounded-2xl p-3 ${
               r.id === myId ? "bg-primary/20 ring-2 ring-primary" : "bg-card"
@@ -1183,9 +1249,10 @@ function YearBoards({ myId }: { myId: string }) {
     queryFn: async () => (await supabase.rpc("leaderboard_years")).data ?? [],
   });
   const medals = ["🥇", "🥈", "🥉"];
-
+  const [picked, setPicked] = useState<any>(null);
   return (
     <div className="mb-6 grid gap-4 md:grid-cols-3">
+            <MemberPointsDialog member={picked} onClose={() => setPicked(null)} />
       {ACADEMIC_YEARS.map((y, yi) => {
         const rows = (data ?? []).filter((r) => r.academic_year === y).slice(0, 10);
         return (
@@ -1198,7 +1265,7 @@ function YearBoards({ myId }: { myId: string }) {
             {!rows.length && <p className="text-center text-sm text-muted-foreground">لا يوجد أبطال بعد</p>}
             <div className="mb-3 grid h-40 grid-cols-5 items-end gap-1 rounded-xl bg-card/60 p-2">
               {rows.slice(0, 5).map((r, i) => (
-                <div key={r.id} className="min-w-0 text-center">
+                                <div key={r.id} onClick={() => setPicked(r)} style={{ cursor: "pointer" }} className="min-w-0 text-center">
                   <div className="name-shimmer truncate text-[10px] font-bold">{r.full_name}</div>
                   <div className={`mt-1 grid place-items-center rounded-t-md text-xs font-extrabold ${BAR_STYLE[i]}`}>
                     {i + 1}
@@ -1210,7 +1277,7 @@ function YearBoards({ myId }: { myId: string }) {
             </div>
             <ol className="space-y-1.5">
               {rows.map((r, i) => (
-                <li
+                               <li onClick={() => setPicked(r)} style={{ cursor: "pointer" }}
                   key={r.id}
                   className={`flex items-center gap-2 rounded-xl p-2 ${
                     r.id === myId ? "bg-primary/30 ring-2 ring-primary" : "bg-card/70"
