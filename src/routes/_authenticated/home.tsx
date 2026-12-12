@@ -131,7 +131,7 @@ function Home() {
   return (
     <div className="stage-member pb-16">
       <AppHeader stage="member" isAdmin={me.isAdmin} name={p?.full_name} avatar={p?.avatar} photo={p?.photo_url}>
-        <NotificationsBell onOpen={openAnnouncement} onQuiz={openQuiz} />
+               <NotificationsBell onOpen={openAnnouncement} onQuiz={openQuiz} onGo={(n) => { const t = { message: "messages", birthday: "bday" }[n.kind]; if (!t) return false; setModalTab(t); return true; }} />
       </AppHeader>
 
       <main className="mx-auto max-w-6xl space-y-4 px-2.5 sm:px-4" dir="rtl">
@@ -202,7 +202,7 @@ function Home() {
                   <span aria-hidden="true" className="text-sm leading-none sm:text-base">
                     {icon}
                   </span>
-                  <span className="w-full truncate text-center sm:w-auto">{label}</span>
+                                   <span className="w-full whitespace-normal break-words text-center leading-tight sm:w-auto">{label}</span>
                   {k === "quiz" && !!quizAlerts && (
                     <span className="absolute -left-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] text-destructive-foreground">
                       {quizAlerts}
@@ -367,6 +367,8 @@ function StatsHero({
   const [pick, setPick] = useState(false);
   const [edit, setEdit] = useState(false);
   const [ded, setDed] = useState(false);
+    const [ptsOpen, setPtsOpen] = useState(false);
+  const [balOpen, setBalOpen] = useState(false);
   const pts = data?.points ?? 0;
   const lv = levelOf(pts);
 
@@ -439,6 +441,8 @@ function StatsHero({
       </button>
 
       <DeductionsDialog open={ded} onOpenChange={setDed} />
+            <MyPointsDialog open={ptsOpen} onOpenChange={setPtsOpen} />
+      <MyBalanceDialog open={balOpen} onOpenChange={setBalOpen} />
       <ContactDialog open={edit} onOpenChange={setEdit} />
 
       <Dialog open={pick} onOpenChange={setPick}>
