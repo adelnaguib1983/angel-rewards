@@ -210,11 +210,13 @@ function ServantPage() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const welcomedSessionRef = useRef(false);
 
-  // سجل ما تم فتحه من إشعارات التبويبات حتى لا تختفي الشارة إلا بعد فتح التبويب
-  const [seenSignatures, setSeenSignatures] = useState<Record<string, string>>(() => {
+   const qc = useQueryClient();
+
+  // كل إشعار له مفتاح. المفاتيح اللي اتشافت بتتحفظ، والرقم بيعد الجديد بس
+  const [seenKeys, setSeenKeys] = useState<Record<string, string[]>>(() => {
     if (typeof window === "undefined") return {};
     try {
-      return JSON.parse(localStorage.getItem("servant_tabs_seen_signatures") || "{}");
+      return JSON.parse(localStorage.getItem("servant_tabs_seen_keys") || "{}");
     } catch {
       return {};
     }
@@ -222,7 +224,7 @@ function ServantPage() {
 
   const weekStart = useMemo(() => fridayOf(cairoDate(new Date())), []);
 
-  // جلب بيانات حية لحساب الإشعارات غير المفتوحة فوق التبويبات
+  // جلب بيانات حية لحساب الإشعارات الجديدة فوق التبويبات
   const { data: tabAlertsData } = useQuery({
     queryKey: ["servant-tab-badges", me?.user?.id, weekStart],
     enabled: Boolean(me?.user?.id),
@@ -232,96 +234,95 @@ function ServantPage() {
       const today = cairoDate(new Date());
       const monthDay = today.slice(5); // MM-DD
 
-      const [weekPrepsRes, myQuizzesRes, birthdaysRes, pendingSuggRes] = await Promise.all([
+      const [weekPrepsRes, myQuizzesRes, birthdaysRes, suggRes, msgRes] = await Promise.all([
         supabase.rpc("servant_week_preps", { _week: weekStart }),
         supabase
           .from("quizzes")
           .select("id, status, updated_at")
           .eq("created_by", uid)
           .in("status", ["published", "rejected"]),
-        supabase
-          .from("profiles")
-          .select("id, birth_date")
-          .not("birth_date", "is", null),
-        supabase
-          .from("suggestions")
-                           .select("id, created_at, origin")
-          .order("created_at", { ascending: false })
-          .limit(20),
+        supabase.from("profiles").select("id, birth_date").not("birth_date", "is", null),
+        supabase.from("suggestions").select("id, created_at, origin").order("created_at", { ascending: false }).limit(50),
+        supabase.from("member_notifications").select("id").eq("kind", "message").eq("read", false),
       ]);
 
       const othersPreps = (weekPrepsRes.data ?? []).filter((x: any) => x.user_id !== uid);
-      const reviewedQuizzes = myQuizzesRes.data ?? [];
-      const todayBdays = (birthdaysRes.data ?? []).filter(
-        (b: any) => typeof b.birth_date === "string" && b.birth_date.slice(5, 10) === monthDay
-      );
-            const allSugg = pendingSuggRes.data ?? [];
-           const recentSuggestions = allSugg.filter((s: any) => s.origin === "servant");
-      const memberSuggestions = allSugg.filter((s: any) => s.origin === "member");
+      const allSugg = suggRes.data ?? [];
       return {
-        prep: {
-          count: othersPreps.length,
-          signature: othersPreps.map((x: any) => `${x.user_id}:${x.updated_at}`).join("|"),
-        },
-        ai_quiz: {
-          count: reviewedQuizzes.length,
-          signature: reviewedQuizzes.map((q: any) => `${q.id}:${q.status}`).join("|"),
-        },
-        bday: {
-          count: todayBdays.length,
-          signature: `${today}:${todayBdays.map((b: any) => b.id).join(",")}`,
-        },
-        suggest: {
-          count: recentSuggestions.length,
-          signature: recentSuggestions.map((s: any) => s.id).join(","),
-        },
-                member_sugg: {
-          count: memberSuggestions.length,
-          signature: memberSuggestions.map((s: any) => s.id).join(","),
-        },
-      };
+        prep: othersPreps.map((x: any) => `${x.user_id}:${x.updated_at}`),
+        ai_quiz: (myQuizzesRes.data ?? []).map((q: any) => `${q.id}:${q.status}`),
+        bday: (birthdaysRes.data ?? [])
+          .filter((b: any) => typeof b.birth_date === "string" && b.birth_date.slice(5, 10) === monthDay)
+          .map((b: any) => `${today}:${b.id}`),
+        suggest: allSugg.filter((s: any) => s.origin === "servant").map((s: any) => s.id),
+        member_sugg: allSugg.filter((s: any) => s.origin === "member").map((s: any) => s.id),
+        my_messages: (msgRes.data ?? []).map((n: any) => n.id),
+      } as Record<string, string[]>;
     },
   });
 
-  // حساب عدد الإشعارات غير المفتوحة لكل تبويب
+  // أول مرة بعد التحديث: اعتبر كل القديم متشاف علشان الأرقام تبدأ من الجديد بس
+  useEffect(() => {
+    if (!tabAlertsData) return;
+    if (localStorage.getItem("servant_tabs_seen_keys")) return;
+    const all: Record<string, string[]> = {};
+    Object.keys(tabAlertsData).forEach((k) => {
+      if (k !== "bday" && k !== "my_messages") all[k] = tabAlertsData[k];
+    });
+    setSeenKeys(all);
+    try { localStorage.setItem("servant_tabs_seen_keys", JSON.stringify(all)); } catch {}
+  }, [tabAlertsData]);
+
+  // عدد الإشعارات الجديدة (اللي لسه ماتشافتش) لكل تبويب
   const unreadTabCounts = useMemo(() => {
     const result: Record<string, number> = {};
     if (!tabAlertsData) return result;
-
-    (Object.keys(tabAlertsData) as Array<keyof typeof tabAlertsData>).forEach((tabKey) => {
-      const info = tabAlertsData[tabKey];
-      if (!info || info.count <= 0 || !info.signature) {
-        result[tabKey] = 0;
-        return;
-      }
-      // لا يختفي الرقم إلا إذا فتح الخادم التبويب بعد وصول هذا التحديث
-      if (seenSignatures[tabKey] === info.signature) {
-        result[tabKey] = 0;
-      } else {
-        result[tabKey] = info.count;
-      }
+    Object.keys(tabAlertsData).forEach((tabKey) => {
+      const seen = new Set(seenKeys[tabKey] ?? []);
+      result[tabKey] = (tabAlertsData[tabKey] ?? []).filter((k) => !seen.has(k)).length;
     });
-
     return result;
-  }, [tabAlertsData, seenSignatures]);
+  }, [tabAlertsData, seenKeys]);
 
-  // دالة فتح التبويب وتصفير إشعاره بعد الفتح فقط
+  // فتح التبويب: الرقم يختفي، ولو تبويب الرسائل تتعلم مقروءة في الجرس كمان
   const handleOpenTab = useCallback(
     (tabKey: string) => {
       setActiveTab(tabKey);
-      const currentSig = (tabAlertsData as any)?.[tabKey]?.signature;
-      if (currentSig) {
-        setSeenSignatures((prev) => {
-          const next = { ...prev, [tabKey]: currentSig };
+      const keys = tabAlertsData?.[tabKey];
+      if (keys?.length) {
+        setSeenKeys((prev) => {
+          const next = { ...prev, [tabKey]: [...new Set([...(prev[tabKey] ?? []), ...keys])].slice(-300) };
           try {
-            localStorage.setItem("servant_tabs_seen_signatures", JSON.stringify(next));
+            localStorage.setItem("servant_tabs_seen_keys", JSON.stringify(next));
           } catch {}
           return next;
         });
       }
+      if (tabKey === "my_messages") {
+        supabase.from("member_notifications").update({ read: true }).eq("kind", "message").eq("read", false).then(() => {
+          qc.invalidateQueries({ queryKey: ["myNotifs"] });
+        });
+      }
     },
-    [tabAlertsData]
+    [tabAlertsData, qc]
   );
+
+  // ربط كل نوع إشعار في الجرس بالتبويب بتاعه
+  const KIND_TO_TAB: Record<string, string> = {
+    prep: "prep",
+    quiz_review: "ai_quiz",
+    birthday: "bday",
+    message: "my_messages",
+    service_month: "monthly",
+    absence: "attendance",
+  };
+  const goFromNotification = (n: any) => {
+    let tab = KIND_TO_TAB[n.kind];
+    if (n.kind === "suggestion") tab = "suggest";
+    if (!tab) return false;
+    handleOpenTab(tab);
+    return true;
+  };
 
   // دالة تشغيل الرسالة الصوتية الترحيبية حسب الوقت (صباحاً / مساءً)
   const speakWelcomeMessage = useCallback(
