@@ -405,27 +405,36 @@ function StatsHero({
         </div>
       </div>
 
-      {/* ٣ مربعات مجموع النقاط ورصيد الهدايا والخصومات بحجم مصغر (حوالي النصف) */}
+           {/* ٣ أزرار: مجموع النقاط ورصيد الهدايا والخصومات — كل زر بيفتح تفاصيله */}
       <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-        <div className="pop float-in rounded-2xl bg-primary px-2 py-1.5 text-center text-primary-foreground sm:px-3 sm:py-2">
-          <div className="truncate text-[10px] font-bold sm:text-[11px]">⭐ مجموع النقاط</div>
+        <button
+          type="button"
+          onClick={() => setPtsOpen(true)}
+          className="pop float-in rounded-2xl bg-primary px-1 py-1.5 text-center text-primary-foreground transition active:scale-95 sm:px-3 sm:py-2"
+        >
+          <div className="leading-tight text-[10px] font-bold sm:text-[11px]">⭐ مجموع النقاط</div>
           <div className="font-display text-base font-extrabold leading-tight sm:text-xl">{pts}</div>
-        </div>
-        <div className="pop float-in rounded-2xl bg-accent px-2 py-1.5 text-center text-accent-foreground sm:px-3 sm:py-2">
-          <div className="truncate text-[10px] font-bold sm:text-[11px]">🎁 رصيد الهدايا</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setBalOpen(true)}
+          className="pop float-in rounded-2xl bg-accent px-1 py-1.5 text-center text-accent-foreground transition active:scale-95 sm:px-3 sm:py-2"
+        >
+          <div className="leading-tight text-[10px] font-bold sm:text-[11px]">🎁 رصيد الهدايا</div>
           <div className="font-display text-base font-extrabold leading-tight sm:text-xl">{data?.balance ?? 0}</div>
-        </div>
+        </button>
         <button
           type="button"
           onClick={() => setDed(true)}
-          className="pop float-in rounded-2xl bg-destructive px-2 py-1.5 text-center text-destructive-foreground sm:px-3 sm:py-2"
+          className="pop float-in rounded-2xl bg-destructive px-1 py-1.5 text-center text-destructive-foreground transition active:scale-95 sm:px-3 sm:py-2"
         >
-          <div className="truncate text-[10px] font-bold sm:text-[11px]">➖ الخصومات</div>
+          <div className="leading-tight text-[10px] font-bold sm:text-[11px]">➖ الخصومات</div>
           <div className="font-display text-base font-extrabold leading-tight sm:text-xl">
             {(data?.deductions ?? 0) + (data?.spent ?? 0)}
           </div>
         </button>
       </div>
+
 
       {/* تبويب عجلة الحظ بطول الثلاث مربعات وبسمك رفيع (~1 سم) ولون أحمر ملفت */}
       <button
