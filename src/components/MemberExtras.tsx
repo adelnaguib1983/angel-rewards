@@ -16,7 +16,7 @@ export function openAnnouncement(id: string) {
   setTimeout(() => el.classList.remove("ring-4", "ring-primary"), 2500);
 }
 
-export function NotificationsBell({ onOpen, onQuiz }: { onOpen?: (id: string) => void; onQuiz?: () => void }) {
+export function NotificationsBell({ onOpen, onQuiz, onGo }: { onOpen?: (id: string) => void; onQuiz?: () => void; onGo?: (n: any) => boolean }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState(null);
@@ -79,6 +79,10 @@ useEffect(() => {
   setDetail(n); // فتح المودال التفاعلي فوراً
 }
 
+  async function markAllRead() {
+    await supabase.from("member_notifications").update({ read: true }).eq("read", false);
+    qc.invalidateQueries({ queryKey: ["myNotifs"] });
+  }
 
   const icon = { quiz: "🧠", suggestion: "💡", absence: "🚫", announcement: "📣", service_month: "🗓️", message: "✉️", prep: "📘", quiz_review: "📝", birthday: "🎂", servant_reminder: "⏰" };
 
