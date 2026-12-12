@@ -80,8 +80,7 @@ useEffect(() => {
 }
 
 
- const icon = { quiz: "🧠", suggestion: "💡", absence: "🚫", announcement: "📣", service_month: "🗓️" };
-
+  const icon = { quiz: "🧠", suggestion: "💡", absence: "🚫", announcement: "📣", service_month: "🗓️", message: "✉️", prep: "📘", quiz_review: "📝", birthday: "🎂", servant_reminder: "⏰" };
 
   return (
     <>
@@ -98,10 +97,10 @@ useEffect(() => {
         <PopoverContent align="start" className="w-80 p-2">
           <div className="flex items-center justify-between mb-1 px-2">
             <span className="font-extrabold">التنبيهات</span>
-            {unreadCount > 0 && (
-              <span className="text-xs font-semibold text-destructive">
-                {unreadCount} جديدة
-              </span>
+                       {unreadCount > 0 && (
+              <button type="button" onClick={markAllRead} className="text-xs font-bold text-primary hover:underline">
+                ✓ قراءة الكل ({unreadCount})
+              </button>
             )}
           </div>
           {!data?.length && <p className="p-3 text-sm text-muted-foreground">لا توجد تنبيهات.</p>}
@@ -183,20 +182,20 @@ useEffect(() => {
                 </button>
               )}
 
-{/* زر التفاعل مع الاقتراحات */}
-{detail?.kind === "suggestion" && (
-  <button
-    type="button"
-    onClick={() => {
-      setDetail(null);
-      toast.info("تم تسجيل تفاعلك مع الاقتراح بنجاح!");
-    }}
-    className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 transition"
-  >
-    💡 متابعة الاقتراح
-  </button>
-)}
-
+              {/* زر يفتح التبويب الخاص بالإشعار: اقتراحات، رسائل، تحضير، أعياد ميلاد... */}
+              {detail && onGo && !detail.announcement_id && detail.kind !== "announcement" && detail.kind !== "quiz" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const n = detail;
+                    setDetail(null);
+                    if (!onGo(n)) toast.message("الإشعار ده مالوش تبويب مرتبط");
+                  }}
+                  className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 transition"
+                >
+                  ↗ افتح التبويب
+                </button>
+              )}
               {/* زر الإغلاق */}
               <button
                 type="button"
