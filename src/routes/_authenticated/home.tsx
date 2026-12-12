@@ -848,6 +848,105 @@ function Verses({ logs }: { logs: { id: string; verse: string | null; week: numb
     </div>
   );
 }
+// نافذة «مجموع النقاط»: كل شهور السنة وقدام كل شهر نقاطه
+function MyPointsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { data: me } = useMe();
+  const uid = me?.user?.id;
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const { data, isLoading } = useQuery({
+    queryKey: ["member-points-history", uid],
+    enabled: open && !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("member_points_history", { _uid: uid });
+      if (error) throw error;
+      return data;
+    },
+  });
+  const months = (data?.months ?? []).filter((x) => x.y === year);
+  const yearTotal = months.reduce((s, x) => s + (x.points ?? 0), 0);
+  const nowMonth = new Date().getMonth() + 1;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] w-[94vw] max-w-lg overflow-y-auto" dir="rtl">
+        <DialogHeader>
+          <DialogTitle className="text-center text-xl font-black">⭐ مجموع النقاط</DialogTitle>
+        </DialogHeader>
+        <div className="flex items-center justify-between">
+          <button type="button" onClick={() => setYear((y) => y - 1)} className="rounded-xl bg-muted px-3 py-1.5 font-bold">‹</button>
+          <span className="font-extrabold">{year}</span>
+          <button type="button" onClick={() => setYear((y) => y + 1)} disabled={year >= thisYear} className="rounded-xl bg-muted px-3 py-1.5 font-bold disabled:opacity-40">›</button>
+        </div>
+        {isLoading ? (
+          <p className="text-center text-muted-foreground">جاري التحميل...</p>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            {MONTHS.map((name, i) => {
+              const pts = months.find((x) => x.m === i + 1)?.points ?? 0;
+              const isNow = year === thisYear && i + 1 === nowMonth;
+              return (
+                <div key={name} className={`rounded-2xl border-2 p-2 text-center ${isNow ? "border-primary bg-primary/10" : "border-border bg-muted/40"}`}>
+                  <div className="text-xs font-extrabold">{name}</div>
+                  <div className={`text-lg font-black ${pts > 0 ? "text-primary" : "text-muted-foreground"}`}>{pts}</div>
+                  <div className="text-[10px] text-muted-foreground">نقطة</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className="rounded-2xl bg-muted p-2 text-center">
+          <div className="text-xs text-muted-foreground">مجموع نقاط {year}</div>
+          <b className="text-xl text-primary">{yearTotal}</b>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// نافذة «رصيد الهدايا»: الحسبة والهدايا اللي اتبدلت وعدد مرات كل هدية
+function MyBalanceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { data: me } = useMe();
+  const uid = me?.user?.id;
+  const { data: stats } = useStats();
+  const { data, isLoading } = useQuery({
+    queryKey: ["member-points-history", uid],
+    enabled: open && !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("member_points_history", { _uid: uid });
+      if (error) throw error;
+      return data;
+    },
+  });
+  const gifts = data?.gifts ?? [];
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] w-[94vw] max-w-lg overflow-y-auto" dir="rtl">
+        <DialogHeader>
+          <DialogTitle className="text-center text-xl font-black">🎁 رصيد الهدايا</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-1.5 rounded-2xl bg-muted p-3 text-sm">
+          <div className="flex justify-between"><span>⭐ كل النقاط اللي كسبتها</span><b>{(stats?.points ?? 0) + (stats?.deductions ?? 0) + (stats?.spent ?? 0)}</b></div>
+          <div className="flex justify-between"><span>➖ خصومات</span><b className="text-destructive">- {stats?.deductions ?? 0}</b></div>
+          <div className="flex justify-between"><span>🎁 اتصرف على هدايا</span><b className="text-destructive">- {stats?.spent ?? 0}</b></div>
+          <div className="flex justify-between border-t border-border pt-1.5 text-base"><span className="font-extrabold">الرصيد المتاح</span><b className="text-primary">{stats?.balance ?? 0}</b></div>
+        </div>
+        <h4 className="font-extrabold">الهدايا اللي استبدلتها</h4>
+        {isLoading && <p className="text-center text-muted-foreground">جاري التحميل...</p>}
+        {!isLoading && !gifts.length && <p className="text-sm text-muted-foreground">لسه ماستبدلتش هدايا.</p>}
+        <ul className="space-y-1.5">
+          {gifts.map((g, i) => (
+            <li key={i} className="flex items-center gap-2 rounded-xl bg-card p-2 ring-1 ring-border">
+              {g.emoji?.startsWith("http") || g.emoji?.startsWith("data:") ? <img src={g.emoji} alt="" className="h-8 w-8 shrink-0 rounded object-cover" /> : <span className="shrink-0 text-xl">{g.emoji || "🎁"}</span>}
+              <span className="min-w-0 flex-1 break-words text-sm font-bold">{g.name ?? "هدية محذوفة"}</span>
+              <span className="shrink-0 whitespace-nowrap text-xs">🔁 {g.times} {g.times === 1 ? "مرة" : "مرات"} · {g.points} نقطة</span>
+            </li>
+          ))}
+        </ul>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 function Badges() {
   const { data: stats } = useStats();
