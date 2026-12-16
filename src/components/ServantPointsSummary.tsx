@@ -12,7 +12,7 @@ export function ServantPointsSummary({ userId }: { userId: string }) {
   const [year, setYear] = useState(thisYear);
 
   // ترتيب كل الخدام بنقاطهم (من قاعدة البيانات علشان الخادم يشوف نقاط زمايله)
-  const { data: board = [] } = useQuery({
+    const { data: board = [], isLoading: boardLoading } = useQuery({
     queryKey: ["servant-points-board"],
     enabled: !!userId,
     queryFn: async () => {
@@ -54,7 +54,7 @@ export function ServantPointsSummary({ userId }: { userId: string }) {
         <button type="button" onClick={() => setPanel("points")} className={`${box} bg-primary/10`}>
           <span className="text-xs">⭐</span>
           <span className="text-[11px] font-bold text-muted-foreground">نقاطي</span>
-          <span className="text-sm font-black text-primary">{total}</span>
+                   <span className="text-lg font-black text-primary">{boardLoading ? "…" : total}</span>
         </button>
 
         {/* زر ترتيبي */}
