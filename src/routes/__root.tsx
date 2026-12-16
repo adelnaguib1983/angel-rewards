@@ -1,4 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, onlineManager } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { createIdbPersister } from "../lib/idb-persister";
+const idbPersister = createIdbPersister();
 import {
   Outlet,
   Link,
@@ -168,6 +171,9 @@ function RootComponent() {
     };
   }, []);
 
+  // 1-ب. إبلاغ React Query بحالة النت: بدون نت يعرض البيانات المحفوظة ومايحاولش يجيب من السيرفر
+  useEffect(() => { onlineManager.setOnline(isOnline); }, [isOnline]);
+
   // 2. دالة التحقق من تسجيل الدخول (الأصلية) تظل كما هي
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
@@ -184,6 +190,14 @@ function RootComponent() {
       navigator.serviceWorker.register("/sw.js").catch((err) => {
         console.warn("فشل تسجيل ServiceWorker:", err);
       });
+
+      // حفظ كل ملفات التطبيق اللي اتحملت قبل تشغيل الـ ServiceWorker علشان يفتح بدون نت
+      navigator.serviceWorker.ready.then((reg) => {
+        const urls = performance.getEntriesByType("resource")
+          .map((e) => e.name)
+          .filter((u) => u.startsWith(location.origin) && !u.includes("/_serverFn"));
+        reg.active?.postMessage({ type: "WARM", urls: [location.pathname, ...urls] });
+      }).catch(() => {});
     }
   }, []);
 
