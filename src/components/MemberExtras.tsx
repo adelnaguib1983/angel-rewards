@@ -8,6 +8,7 @@ import { triggerCheerEffect } from "@/lib/cheerEffects";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { NotificationDetail } from "@/components/StaffMemberExtras";
 import { showSystemNotification } from "@/lib/pushNotify";
+import { buildWhatsAppUrl, WHATSAPP_TEMPLATES } from "@/lib/whatsapp";
 export function openAnnouncement(id: string) {
   const el = document.getElementById(`ann-${id}`);
   if (!el) return toast.message("هذا الإعلان لم يعد متاحًا");
@@ -200,6 +201,9 @@ useEffect(() => {
                   ↗ افتح التبويب
                 </button>
               )}
+              {/* زر إرسال تهنئة عيد الميلاد الجاهزة */}
+              {detail?.kind === "birthday" && detail?.ref_id && <BirthdayGreetButton personId={detail.ref_id} />}
+
               {/* زر الإغلاق */}
               <button
                 type="button"
@@ -252,7 +256,7 @@ export function AnnouncementsBoard({ userId }: { userId: string }) {
     if (id && data?.length) setTimeout(() => openAnnouncement(id), 300);
   }, [data]);
   if (isLoading) return <section className="mb-5 h-32 animate-pulse rounded-3xl bg-card" aria-label="جاري تحميل الإعلانات" />;
-  if (isError) return <section className="mb-5 rounded-3xl border-2 border-destructive bg-card p-4 text-sm">تعذّر تحميل الإعلانات الآن.</section>;
+  if (isError && !data?.length) return <section className="mb-5 rounded-3xl border-2 border-destructive bg-card p-4 text-sm">تعذّر تحميل الإعلانات الآن.</section>;
   return (
     <section className="mb-5 overflow-hidden rounded-3xl border-2 border-primary bg-card pop" aria-labelledby="announcements-heading">
       <div className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
