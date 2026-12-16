@@ -209,7 +209,7 @@ function RootComponent() {
     loadAcademicStages().then(() => setStagesReady((x) => x + 1)).catch(() => {});
   }, []);
   return (
-    <QueryClientProvider client={queryClient}>
+       <PersistQueryClientProvider client={queryClient} persistOptions={{ persister: idbPersister, maxAge: 1000 * 60 * 60 * 24 * 30, buster: "idb-v1" }}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" richColors />
@@ -224,6 +224,6 @@ function RootComponent() {
           ⚠️ أنت تعمل حالياً دون اتصال بالإنترنت — يتم حفظ بياناتك محلياً وستُرفع تلقائياً فور عودة الشبكة.
         </div>
       )}
-    </QueryClientProvider>
+       </PersistQueryClientProvider>
   );
 }
