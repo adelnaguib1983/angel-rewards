@@ -32,6 +32,7 @@ import {
 import { Birthdays, DailyReadings, PrepArchive, ReadingPlanner, VisitArchive, OT_BOOKS, NT_BOOKS, TodayReadingCard } from "@/components/StaffMemberExtras";
 import { AnnouncementsBoard, NotificationsBell, openAnnouncement } from "@/components/MemberExtras";
 import { ServantSuggestionsTab } from "@/components/ServantSuggestionsTab";
+import { PrepMonths } from "@/components/PrepMonths";
 import { StageAbsenceAlerts } from "@/components/AbsenceAlertButtons";
 import {
   savePendingAttendanceLocally,
@@ -414,8 +415,13 @@ function ServantPage() {
 
   const renderTabContent = (tabKey: string) => {
     switch (tabKey) {
-      case "prep":
-        return <Prep userId={me.user.id} />;
+            case "prep":
+        return (
+          <div className="space-y-4">
+            <PrepMonths userId={me.user.id} />
+            <Prep userId={me.user.id} />
+          </div>
+        );
       case "attendance":
         return <DailyAttendanceSection />;
       case "fasts":
@@ -459,7 +465,7 @@ function ServantPage() {
   return (
     <div className="stage-servant pb-16">
       <AppHeader stage="servant" isAdmin={me.isAdmin} name={p?.full_name} avatar={p?.avatar} photo={p?.photo_url}>
-        <NotificationsBell onOpen={openAnnouncement} />
+              <NotificationsBell onOpen={openAnnouncement} onGo={goFromNotification} />
       </AppHeader>
 
       <main className="mx-auto max-w-5xl px-4">
