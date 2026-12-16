@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ServantsAbsenceAlertButton } from "@/components/AbsenceAlertButtons";
 import { AddMemberButton, BirthdaysButton, PersonDialog, PrepArchive, PrepDetail, QuizLeague, ReadingPlanner, ServantsManager, SuggestionDetail, VisitArchive, VisitHistoryDialog, removeMember } from "@/components/StaffMemberExtras";
+import { NotificationsBell, openAnnouncement } from "@/components/MemberExtras";
 import { showSystemNotification } from "@/lib/pushNotify";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { AcademicStagesManager, WheelQuestionsManager } from "@/components/AdminStagesAndWheel";
