@@ -76,7 +76,8 @@ export function monthPeriods(y: number, m: number) {
 
 export function useMe() {
   return useQuery({
-    queryKey: ["me"],
+        queryKey: ["me"],
+    networkMode: "always",
     queryFn: async () => {
       const getCached = () => {
         try {
@@ -92,7 +93,14 @@ export function useMe() {
         if (cached) return cached;
       }
 
-      const { data: { session } } = await supabase.auth.getSession();
+            // لو فيه حساب محفوظ والنت ضعيف ما نستناش أكتر من 4 ثواني، ونستخدم المحفوظ
+      const cachedMe = getCached();
+      const { data: { session } } = cachedMe
+        ? await Promise.race([
+            supabase.auth.getSession(),
+            new Promise<any>((resolve) => setTimeout(() => resolve({ data: { session: null } }), 4000)),
+          ])
+        : await supabase.auth.getSession();
       const user = session?.user;
       if (!user) {
         const cached = getCached();
