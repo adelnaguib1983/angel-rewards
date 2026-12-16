@@ -215,7 +215,9 @@ useEffect(() => {
 
   return (
     <div className="stage-admin pb-12">
-      <AppHeader stage="admin" name={me.profile?.full_name} avatar={me.profile?.avatar} isAdmin />
+           <AppHeader stage="admin" name={me.profile?.full_name} avatar={me.profile?.avatar} isAdmin>
+        <NotificationsBell onOpen={openAnnouncement} />
+      </AppHeader>
       <main className="mx-auto max-w-5xl px-3">
         {/* الشريط العلوي: رجوع للصفحة الرئيسية + العنوان + أعياد الميلاد */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
