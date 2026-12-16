@@ -2,21 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { MonthlyPointsSummary, type MemberProfile } from "@/components/MonthlyPointsSummary";
-
-const MONTHS_GC = [
-  { m: 1, g: "يناير", c: "طوبة" },
-  { m: 2, g: "فبراير", c: "أمشير" },
-  { m: 3, g: "مارس", c: "برمهات" },
-  { m: 4, g: "أبريل", c: "برمودة" },
-  { m: 5, g: "مايو", c: "بشنس" },
-  { m: 6, g: "يونيو", c: "بؤونة" },
-  { m: 7, g: "يوليو", c: "أبيب" },
-  { m: 8, g: "أغسطس", c: "مسرى" },
-  { m: 9, g: "سبتمبر", c: "توت" },
-  { m: 10, g: "أكتوبر", c: "بابه" },
-  { m: 11, g: "نوفمبر", c: "هاتور" },
-  { m: 12, g: "ديسمبر", c: "كيهك" },
-];
+import { MONTHS_GC, PointsPeopleBoard } from "@/components/PointsPeopleBoard";
 
 export function MonthlyPointsBrowser({ accountType }: { accountType: "member" | "servant" }) {
   const thisYear = new Date().getFullYear();
@@ -72,6 +58,9 @@ export function MonthlyPointsBrowser({ accountType }: { accountType: "member" | 
           <MonthlyPointsSummary members={people} year={year} month={month} showAllMembers title={`نقاط ${who} — ${current.g} / ${current.c} ${year}`} />
         )
       )}
+
+      {/* الأسماء تحت شهور السنة: مجموع نقاط كل شخص، والضغط على الاسم يفتح شهوره وتفاصيلها */}
+      <PointsPeopleBoard accountType={accountType} year={year} />
     </div>
   );
 }
