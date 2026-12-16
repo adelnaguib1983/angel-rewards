@@ -376,3 +376,23 @@ export function Quizzes() {
     </section>
   );
 }
+
+/** زر إرسال قالب تهنئة عيد الميلاد الجاهز على واتساب من الجرس */
+function BirthdayGreetButton({ personId }: { personId: string }) {
+  const { data: p, isLoading } = useQuery({
+    queryKey: ["birthday-person", personId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profiles").select("full_name, phone").eq("id", personId).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const url = p?.phone ? buildWhatsAppUrl(p.phone, WHATSAPP_TEMPLATES.birthday(p.full_name ?? "")) : null;
+  if (isLoading) return <span className="text-xs text-muted-foreground">جاري تجهيز التهنئة...</span>;
+  if (!url) return <span className="text-xs font-bold text-destructive">مفيش رقم موبايل مسجّل للشخص ده</span>;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700">
+      🎉 إرسال تهنئة واتساب
+    </a>
+  );
+}
