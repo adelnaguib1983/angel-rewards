@@ -1,4 +1,4 @@
-const CACHE_NAME = "angel-rewards-cache-v4";
+const CACHE_NAME = "angel-rewards-cache-v5";
 
 // صفحات التطبيق الأساسية: بتتحفظ كلها علشان أي صفحة تفتح بدون نت
 const PAGE_SHELLS = ["/", "/home", "/servant", "/admin", "/auth"];
@@ -10,20 +10,59 @@ const PRECACHE_ASSETS = [
   "/favicon.png.jpeg",
   "/icon-192.png",
   "/icon-512.png",
+  "/icon-512.png.jpeg",
   "/icon-maskable-512.png",
-  "/apple-touch-icon.png"
+  "/apple-touch-icon.png",
 ];
 
-// بيحفظ الصفحة ومعاها كل ملفات الـ JS والـ CSS اللي جواها
-async function cacheShell(cache, url) {
+// خط التطبيق من جوجل (بيتحفظ علشان الكتابة تفضل بنفس الشكل بدون نت)
+const FONT_CSS = "https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Cairo:wght@400;600;700&display=swap";
+
+// استخراج أسماء ملفات /assets/ من أي نص (HTML أو JS)
+function findAssets(text) {
+  const out = new Set();
+  for (const m of text.matchAll(/(?:\/|")assets\/([A-Za-z0-9_.\-]+\.(?:js|css))/g)) out.add("/assets/" + m[1]);
+  for (const m of text.matchAll(/["'`]\.\/([A-Za-z0-9_.\-]+\.(?:js|css))["'`]/g)) out.add("/assets/" + m[1]);
+  return [...out];
+}
+
+// بيحفظ كل ملفات الـ JS والـ CSS بتاعة التطبيق كله (كل الصفحات والتبويبات)
+// مش بس ملفات الصفحة المفتوحة — ده سبب إن الصفحات كانت بتظهر "This page didn't load" بدون نت
+async function cacheAllAssets(cache, startList) {
+  const seen = new Set();
+  let queue = [...startList];
+  while (queue.length && seen.size < 400) {
+    const batch = queue.filter((a) => !seen.has(a));
+    queue = [];
+    batch.forEach((a) => seen.add(a));
+    await Promise.all(
+      batch.map(async (a) => {
+        try {
+          let res = await cache.match(a);
+          if (!res) {
+            res = await fetch(a);
+            if (!res || res.status !== 200) return;
+            await cache.put(a, res.clone());
+          }
+          if (a.endsWith(".js")) {
+            const js = await res.clone().text();
+            queue.push(...findAssets(js).filter((x) => !seen.has(x)));
+          }
+        } catch (e) {}
+      })
+    );
+  }
+}
+
+// بيحفظ الصفحة ومعاها كل ملفات التطبيق
+async function cacheShell(cache, url, response) {
   try {
-    const res = await fetch(new Request(url, { cache: "reload" }));
+    const res = response || (await fetch(new Request(url, { cache: "reload" })));
     if (!res || res.status !== 200) return;
     await cache.put(url, res.clone());
     if (!(res.headers.get("content-type") || "").includes("text/html")) return;
-    const html = await res.text();
-    const assets = [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
-    await Promise.all(assets.map((a) => cache.match(a).then((hit) => hit || cache.add(a)).catch(() => {})));
+    const html = await res.clone().text();
+    await cacheAllAssets(cache, findAssets(html));
   } catch (e) {}
 }
 
@@ -31,7 +70,12 @@ async function cacheShell(cache, url) {
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => Promise.all(PRECACHE_ASSETS.map((u) => cacheShell(cache, u))))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all([
+        ...PRECACHE_ASSETS.map((u) => cacheShell(cache, u)),
+        fetch(FONT_CSS).then((r) => r.ok && cache.put(FONT_CSS, r)).catch(() => {}),
+      ])
+    )
   );
 });
 
@@ -49,17 +93,20 @@ self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type !== "WARM" || !Array.isArray(data.urls)) return;
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.all(data.urls.map(async (u) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const assets = [];
+      await Promise.all(data.urls.map(async (u) => {
         try {
           const url = new URL(u, self.location.origin);
           if (url.origin !== self.location.origin || url.pathname.startsWith("/_serverFn")) return;
           if (PAGE_SHELLS.includes(url.pathname)) return cacheShell(cache, url.pathname);
+          if (url.pathname.startsWith("/assets/")) return assets.push(url.pathname);
           const hit = await cache.match(url.href);
           if (!hit) await cache.add(url.href);
         } catch (e) {}
-      }))
-    )
+      }));
+      await cacheAllAssets(cache, assets);
+    })
   );
 });
 
@@ -86,7 +133,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   // لا نتدخل في طلبات قاعدة البيانات ودوال السيرفر (البيانات بتتحفظ في IndexedDB من التطبيق نفسه)
-  if (url.hostname.endsWith("supabase.co") || url.pathname.startsWith("/_serverFn") || url.pathname.startsWith("/api/")) {
+  if (
+    url.hostname.endsWith("supabase.co") ||
+    url.hostname.endsWith("lovable.cloud") ||
+    url.pathname.startsWith("/_serverFn") ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/__l5e/")
+  ) {
     return;
   }
 
@@ -97,8 +150,9 @@ self.addEventListener("fetch", (event) => {
       fetchWithTimeout(request, 4000)
         .then((response) => {
           if (response && response.status === 200) {
+            // مع كل فتح بالنت: نحفظ النسخة الجديدة ومعاها ملفات كل الصفحات (بعد أي نشر جديد)
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cacheShell(cache, url.pathname, copy)));
           }
           return response;
         })
@@ -119,12 +173,12 @@ self.addEventListener("fetch", (event) => {
   // ملفات التطبيق (/assets/...) أسماؤها بتتغير مع كل نشر: من المحفوظ أولاً
   if (url.origin === self.location.origin && url.pathname.startsWith("/assets/")) {
     event.respondWith(
-      caches.match(request).then((hit) =>
+      caches.match(url.pathname).then((hit) =>
         hit ||
         fetch(request).then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
           }
           return res;
         })
