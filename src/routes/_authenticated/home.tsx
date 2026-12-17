@@ -1170,7 +1170,7 @@ function Board({ myId }: { myId: string }) {
       <div className="mb-6 grid grid-cols-5 items-end gap-2 overflow-x-auto rounded-2xl bg-card p-3">
         {top.map((r, i) => (
                    <div key={r.id} onClick={() => setPicked(r)} style={{ cursor: "pointer" }} className="min-w-16 text-center">
-            <div className="text-3xl md:text-5xl">{r.avatar}</div>
+                        <div className="flex justify-center"><PersonPic id={r.id} avatar={r.avatar} size="h-12 w-12 md:h-16 md:w-16" className="text-3xl md:text-5xl" /></div>
             <div className="name-shimmer truncate text-xs font-bold md:text-sm">{r.full_name}</div>
             <div
               className={`pop mt-2 grid min-w-16 place-items-center rounded-t-lg md:rounded-t-2xl ${
@@ -1200,7 +1200,7 @@ function Board({ myId }: { myId: string }) {
             }`}
           >
             <span className="w-8 text-center font-display text-xl font-extrabold">{medals[r.rank - 1] ?? r.rank}</span>
-            <span className="text-2xl">{r.avatar}</span>
+                      <PersonPic id={r.id} avatar={r.avatar} size="h-9 w-9" className="text-2xl" />
             <span className="name-shimmer flex-1 font-bold">{r.full_name}</span>
             <span className="font-display text-xl font-extrabold text-primary">{r.points}</span>
           </li>
