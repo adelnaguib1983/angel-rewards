@@ -35,6 +35,7 @@ import { StreakBadges, WeeklyCoach } from "@/components/HomeExtras";
 import { WelcomeVoice } from "@/components/WelcomeVoice";
 import { DirectMessages } from "@/components/DirectMessages";
 import { isOffline, queueOfflineInsert } from "@/lib/offline-queue";
+import { PersonPic } from "@/components/PersonPic";
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
     meta: [
@@ -985,7 +986,7 @@ function Shop() {
   const { data: stats } = useStats();
   const { data: gifts } = useQuery({
     queryKey: ["gifts"],
-    queryFn: async () => (await supabase.from("gifts").select("*").eq("active", true).order("cost")).data ?? [],
+        queryFn: async () => (await supabase.from("gifts").select("*").eq("active", true).eq("audience", "member").order("cost")).data ?? [],
   });
   const { data: mine } = useQuery({
     queryKey: ["myRedemptions"],
@@ -1071,7 +1072,7 @@ function MemberPointsDialog({ member, onClose }: { member: any; onClose: () => v
     <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-center text-xl">{member?.avatar} {member?.full_name}</DialogTitle>
+                   <DialogTitle className="text-center text-xl"><PersonPic id={member?.id} avatar={member?.avatar} size="h-10 w-10" className="text-2xl" /> {member?.full_name}</DialogTitle>
         </DialogHeader>
         {isLoading && <p className="text-center text-muted-foreground">جاري التحميل...</p>}
         {data && (
