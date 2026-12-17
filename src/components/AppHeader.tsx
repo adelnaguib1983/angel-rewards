@@ -32,8 +32,8 @@ export function AppHeader({ name, avatar, photo, isAdmin, stage = "member", chil
   </nav>
 )}
 
-          <span className="hidden items-center gap-1 text-sm text-muted-foreground sm:inline-flex">
-            {photo ? <img src={photo} alt="" className="h-7 w-7 rounded-full object-cover" /> : avatar} {name}
+                    <span className="inline-flex max-w-[10rem] items-center gap-1 text-sm text-muted-foreground">
+            {photo ? <img src={photo} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" /> : avatar} <span className="truncate">{name}</span>
           </span>
           <button
             onClick={async () => { await signOut(qc); navigate({ to: "/auth", replace: true }); }}
