@@ -799,7 +799,7 @@ function OtherPreps({ weekStart, userId }: { weekStart: string; userId: string }
       {others.map((p: any) => (
         <div key={p.user_id} className="rounded-2xl border-2 border-border bg-background p-3">
           <div className="flex items-center gap-2">
-            <span className="text-2xl">{p.avatar || "👤"}</span>
+                      <PersonPic id={p.user_id} avatar={p.avatar} size="h-9 w-9" className="text-2xl" />
             <span className="font-extrabold">{p.full_name}</span>
             <span className="mr-auto text-xs text-muted-foreground">{new Date(p.updated_at).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}</span>
           </div>
