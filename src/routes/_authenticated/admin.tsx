@@ -936,7 +936,7 @@ function AdjLog() {
 function Gifts() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["admin-gifts"], queryFn: async () => (await supabase.from("gifts").select("*").order("cost")).data ?? [] });
-  const [f, setF] = useState({ name: "", emoji: "🎁", description: "", cost: 100, stock: 10, image_url: "" });
+    const [f, setF] = useState({ name: "", emoji: "🎁", description: "", cost: 100, stock: 10, image_url: "", audience: "member" });
   const [viewImg, setViewImg] = useState<string[] | null>(null);
   const pickImage = async (file: File | undefined, onDone: (url: string) => void) => {
     if (!file) return;
@@ -953,7 +953,7 @@ function Gifts() {
     if (!f.name.trim()) return toast.error("اكتب اسم الهدية");
     const { error } = await supabase.from("gifts").insert(f);
     if (error) return toast.error(error.message);
-    setF({ name: "", emoji: "🎁", description: "", cost: 100, stock: 10, image_url: "" }); qc.invalidateQueries();
+        setF({ name: "", emoji: "🎁", description: "", cost: 100, stock: 10, image_url: "", audience: f.audience }); qc.invalidateQueries();
   };
   const upd = async (id: string, patch: Record<string, unknown>) => {
     const { error } = await supabase.from("gifts").update(patch).eq("id", id);
@@ -968,6 +968,12 @@ function Gifts() {
         <Input type="number" value={f.stock} onChange={(e) => setF({ ...f, stock: +e.target.value })} placeholder="الكمية" />
         <button onClick={add} className="rounded-xl bg-primary font-bold text-primary-foreground">+ إضافة</button>
         <Input className="md:col-span-6" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="وصف (اختياري)" />
+
+        <select value={f.audience} onChange={(e) => setF({ ...f, audience: e.target.value })} className="rounded-xl border-2 border-border bg-background px-3 py-2 text-sm font-bold md:col-span-6">
+          <option value="member">🦁 هدية للمخدومين (متجر الهدايا)</option>
+          <option value="servant">📘 هدية للخدام (متجر هدايا الخدام)</option>
+        </select>
+
         <div className="flex items-center gap-3 md:col-span-6">
           <label className="cursor-pointer rounded-xl border-2 border-dashed border-border px-3 py-2 text-sm font-bold hover:bg-muted">
             📷 {f.image_url ? "تغيير صورة الهدية" : "إضافة صورة للهدية"}
@@ -986,7 +992,7 @@ function Gifts() {
           {g.image_url
             ? <img src={g.image_url} alt="" onClick={() => setViewImg([g.image_url])} className="h-14 w-14 cursor-zoom-in rounded-xl object-cover" />
             : <span className="text-3xl">{g.emoji}</span>}
-          <b className="flex-1">{g.name}</b>
+                    <b className="flex-1">{g.name} {g.audience === "servant" && <span className="rounded-full bg-sky px-2 py-0.5 text-[10px] text-primary-foreground">للخدام</span>}</b>
           <label className="cursor-pointer rounded-xl bg-muted px-3 py-1.5 text-sm font-bold">
             📷 {g.image_url ? "تغيير الصورة" : "إضافة صورة"}
             <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickImage(e.target.files?.[0], (url) => upd(g.id, { image_url: url })); e.target.value = ""; }} />
