@@ -293,13 +293,13 @@ export function AnnouncementsBoard({ userId }: { userId: string }) {
   );
 }
 
-export function Quizzes() {
+export function Quizzes({ audience = "member" }: { audience?: "member" | "servant" } = {}) {
   const qc = useQueryClient();
   const [active, setActive] = useState<{ id: string; title: string; image_url?: string } | null>(null);
   const [busyQ, setBusyQ] = useState<string | null>(null);
   const { data: quizzes } = useQuery({
-    queryKey: ["quizzes"],
-    queryFn: async () => (await supabase.from("quizzes").select("id,title,created_at,opens_at,closes_at,image_url").eq("published", true).order("created_at", { ascending: false })).data ?? [],
+    queryKey: ["quizzes", audience],
+      queryFn: async () => (await supabase.from("quizzes").select("id,title,created_at,opens_at,closes_at,image_url").eq("published", true).eq("audience", audience).order("created_at", { ascending: false })).data ?? [],
   });
   const { data: attempts } = useQuery({
     queryKey: ["myAttempts"],
