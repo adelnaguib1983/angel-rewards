@@ -483,10 +483,10 @@ function Summary({ initialOffset = 0 }: { initialOffset?: number }) {
             return <div key={l.id} className="flex items-center gap-2 border-b border-border py-2 text-sm last:border-0"><span>{s?.emoji}</span><span className="flex-1">{s?.label ?? l.activity}</span><b>{names[l.user_id]?.full_name ?? "—"}</b><span className="text-xs text-muted-foreground">{cairoDate(l.created_at)}</span></div>;
           }) : <p className="text-muted-foreground">لا توجد أنشطة.</p>)}
           {detail === "points" && (byMember.length ? byMember.map((r) => (
-            <div key={r.id} className="flex items-center gap-2 border-b border-border py-2 text-sm last:border-0"><b className="w-8">{r.tied ? `=${r.rank}` : r.rank}</b><span>{names[r.id]?.avatar}</span><span className="flex-1">{names[r.id]?.full_name}</span><span className="text-xs text-muted-foreground">{r.count} نشاط</span><b className="text-primary">{r.points}</b></div>
+            <div key={r.id} className="flex items-center gap-2 border-b border-border py-2 text-sm last:border-0"><b className="w-8">{r.tied ? `=${r.rank}` : r.rank}</b><PersonPic id={r.id} avatar={names[r.id]?.avatar} size="h-6 w-6" /><span className="flex-1">{names[r.id]?.full_name}</span><span className="text-xs text-muted-foreground">{r.count} نشاط</span><b className="text-primary">{r.points}</b></div>
           )) : <p className="text-muted-foreground">لا توجد نقاط.</p>)}
           {detail === "approved" && approvedList.map((m) => (
-            <div key={m.id} className="flex items-center gap-2 border-b border-border py-2 text-sm last:border-0"><span>{m.avatar}</span><span className="flex-1">{m.full_name}</span><span className="text-xs text-muted-foreground">{m.academic_year ?? ""}</span></div>
+            <div key={m.id} className="flex items-center gap-2 border-b border-border py-2 text-sm last:border-0"><PersonPic id={m.id} avatar={m.avatar} size="h-6 w-6" /><span className="flex-1">{m.full_name}</span><span className="text-xs text-muted-foreground">{m.academic_year ?? ""}</span></div>
           ))}
         </DialogContent>
       </Dialog>
@@ -505,7 +505,7 @@ function Summary({ initialOffset = 0 }: { initialOffset?: number }) {
           {!byMember.length && <p className="text-muted-foreground">لا توجد أنشطة هذا الأسبوع.</p>}
           {byMember.slice(0, 10).map((r) => (
             <div key={r.id} className="flex items-center gap-2 border-b border-border py-2 last:border-0">
-              <b className="w-8">{r.tied ? `=${r.rank}` : r.rank}</b><span>{names[r.id]?.avatar}</span><span className="flex-1">{names[r.id]?.full_name}</span>
+              <b className="w-8">{r.tied ? `=${r.rank}` : r.rank}</b><PersonPic id={r.id} avatar={names[r.id]?.avatar} size="h-6 w-6" /><span className="flex-1">{names[r.id]?.full_name}</span>
               <span className="text-xs text-muted-foreground">{r.count} نشاط</span><b className="text-primary">{r.points}</b>
             </div>
           ))}
@@ -537,7 +537,7 @@ function Requests() {
       {data.map((p) => (
         <div key={p.id} className={card}>
           <div className="flex items-center justify-between">
-            <b className="text-lg">{p.avatar} {p.full_name} <span className={`rounded-full px-2 py-0.5 text-xs ${p.account_type === "servant" ? "bg-sky text-primary-foreground" : "bg-muted"}`}>{p.account_type === "servant" ? "خادم" : "مخدوم"}</span></b>
+            <b className="text-lg">{<PersonPic id={p.id} photo={p.photo_url} avatar={p.avatar} size="h-8 w-8" />} {p.full_name} <span className={`rounded-full px-2 py-0.5 text-xs ${p.account_type === "servant" ? "bg-sky text-primary-foreground" : "bg-muted"}`}>{p.account_type === "servant" ? "خادم" : "مخدوم"}</span></b>
             <span className={`rounded-full px-2 py-0.5 text-xs ${p.status === "rejected" ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}>{p.status === "rejected" ? "مرفوض" : "جديد"}</span>
           </div>
           <Contact p={p} />
@@ -629,7 +629,7 @@ function Members() {
         {list.map((m) => (
           <div key={m.id} className={card}>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-3xl">{m.avatar}</span>
+                          <PersonPic id={m.id} avatar={m.avatar} size="h-12 w-12" className="text-3xl" />
               <div className="flex-1"><button onClick={() => setHist({ id: m.id, name: m.full_name })} className="font-bold text-primary underline-offset-4 hover:underline" title="سجل الافتقادات">{m.full_name}</button><div className="text-xs text-muted-foreground">{yearOf(m)} {m.class_name ?? ""}</div></div>
               <div className="text-center"><div className="text-xs text-muted-foreground">النقاط</div><b className="text-primary">{m.points}</b></div>
               <div className="text-center"><div className="text-xs text-muted-foreground">الرصيد</div><b>{m.balance}</b></div>
