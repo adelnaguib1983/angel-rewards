@@ -1425,6 +1425,10 @@ const [submitting, setSubmitting] = useState(false);
       <section className={card}>
         <h2 className="mb-3 text-xl font-extrabold">مسابقة جديدة</h2>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان المسابقة (مثال: مسابقة الأسبوع الأول)" />
+        <select value={audience} onChange={(e) => setAudience(e.target.value)} className="w-full rounded-xl border-2 border-border bg-background px-3 py-2 text-sm font-bold">
+          <option value="member">🦁 مسابقة للمخدومين</option>
+          <option value="servant">📘 مسابقة الخدام (تظهر للخدام بس)</option>
+        </select>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           <label className="text-xs font-bold">⏰ وقت الفتح<Input type="datetime-local" value={opens} onChange={(e) => setOpens(e.target.value)} /></label>
           <label className="text-xs font-bold">🔒 وقت القفل<Input type="datetime-local" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
@@ -1460,7 +1464,7 @@ const [submitting, setSubmitting] = useState(false);
       <QuizLeague />
       <section className="space-y-2">{quizzes?.map((z) => (
         <div key={z.id} className={`${card} flex flex-wrap items-center justify-between gap-2`}>
-          <span className="font-extrabold">🧠 {z.title} <span className="text-xs text-muted-foreground">{new Date(z.created_at).toLocaleDateString("ar-EG")}{z.opens_at && ` · يفتح ${new Date(z.opens_at).toLocaleString("ar-EG")}`}{z.closes_at && ` · يقفل ${new Date(z.closes_at).toLocaleString("ar-EG")}`}</span></span>
+          <span className="font-extrabold">🧠 {🧠 {z.audience === "servant" && <span className="rounded-full bg-sky px-2 py-0.5 text-[10px] text-primary-foreground">للخدام</span>} {z.title}} <span className="text-xs text-muted-foreground">{new Date(z.created_at).toLocaleDateString("ar-EG")}{z.opens_at && ` · يفتح ${new Date(z.opens_at).toLocaleString("ar-EG")}`}{z.closes_at && ` · يقفل ${new Date(z.closes_at).toLocaleString("ar-EG")}`}</span></span>
           <div className="flex gap-2"><button onClick={() => setResults({ id: z.id, title: z.title })} className="rounded-xl bg-secondary px-3 py-1.5 text-sm font-bold text-secondary-foreground">النتائج</button>
             <button onClick={() => republish(z)} className="rounded-xl bg-sky px-3 py-1.5 text-sm font-bold text-primary-foreground">🔁 إعادة نشر</button>
             <button onClick={async () => { const { error } = await supabase.from("quizzes").update({ published: !z.published }).eq("id", z.id); if (error) return toast.error(error.message); qc.invalidateQueries({ queryKey: ["admin-quizzes"] }); }} className="rounded-xl bg-muted px-3 py-1.5 text-sm font-bold">{z.published ? "إخفاء" : "إظهار"}</button>
