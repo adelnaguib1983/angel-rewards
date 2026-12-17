@@ -304,6 +304,11 @@ function ServantPage() {
           qc.invalidateQueries({ queryKey: ["myNotifs"] });
         });
       }
+      if (tabKey === "servant_quiz") {
+        supabase.from("member_notifications").update({ read: true }).eq("kind", "quiz").eq("read", false).then(() => {
+          qc.invalidateQueries({ queryKey: ["myNotifs"] });
+        });
+      }
     },
     [tabAlertsData, qc]
   );
@@ -312,6 +317,7 @@ function ServantPage() {
   const KIND_TO_TAB: Record<string, string> = {
     prep: "prep",
     quiz_review: "ai_quiz",
+    quiz: "servant_quiz",
     birthday: "bday",
     message: "my_messages",
     service_month: "monthly",
@@ -432,6 +438,21 @@ function ServantPage() {
         return <ServantSuggestionsTab userId={me.user.id} audience="servant" />;
       case "ai_quiz":
         return <AiQuizGeneratorSection />;
+
+      case "servant_quiz":
+        return (
+          <div className="space-y-4">
+            <h2 className="text-2xl font-extrabold">🧠 مسابقة الخدام</h2>
+            <Quizzes audience="servant" />
+          </div>
+        );
+      case "servant_shop":
+        return (
+          <div className="space-y-4">
+            <h2 className="text-2xl font-extrabold">🎁 متجر هدايا الخدام</h2>
+            <ServantGiftShop />
+          </div>
+        );
       case "read":
         return (
           <div className="space-y-6">
