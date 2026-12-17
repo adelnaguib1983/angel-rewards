@@ -1288,7 +1288,7 @@ function Staff() {
       <div className="space-y-2">
         {data?.filter((s) => s.full_name.includes(q)).map((s) => (
           <div key={s.user_id} className={`${card} flex flex-wrap items-center gap-3`}>
-            <span className="text-2xl">{s.avatar}</span>
+                      <PersonPic id={s.user_id} avatar={s.avatar} size="h-9 w-9" className="text-2xl" />
             <b className="flex-1">{s.full_name} {s.is_owner && <span className="text-xs text-primary">(المسؤول)</span>}</b>
             {!s.is_owner && (
               <>
@@ -1385,6 +1385,7 @@ function AdminQuizzes() {
   const [qimg, setQimg] = useState<string | null>(null);
   const pickImg = async (e, cb) => { const f = e.target.files?.[0]; if (!f) return; try { cb(await fileToDataUrl(f, 900, 0.75)); } catch (err) { toast.error(err.message); } e.target.value = ""; };
   const [title, setTitle] = useState("");
+  const [audience, setAudience] = useState("member");
   const [qs, setQs] = useState([blank()]);
 const [submitting, setSubmitting] = useState(false);
 
@@ -1395,7 +1396,7 @@ const [submitting, setSubmitting] = useState(false);
   const republish = async (z: any) => {
     if (!confirm(`إعادة طرح «${z.title}» كمسابقة جديدة للدفعة الحالية؟ تُنسخ الأسئلة كما هي ويبدأ المتسابقون من جديد دون حذف سجل الدفعات السابقة.`)) return;
     const { data: auth } = await supabase.auth.getUser();
-    const { data: nz, error } = await supabase.from("quizzes").insert({ title: z.title, created_by: auth.user.id, published: true, status: "published", image_url: z.image_url, opens_at: new Date().toISOString(), closes_at: null }).select("id").single();
+    const { data: nz, error } = await supabase.from("quizzes").insert({ title: z.title, audience: z.audience ?? "member", created_by: auth.user.id, published: true, status: "published", image_url: z.image_url, opens_at: new Date().toISOString(), closes_at: null }).select("id").single();
     if (error) return toast.error(error.message);
     const { data: qs } = await supabase.from("quiz_questions").select("*").eq("quiz_id", z.id).order("sort");
     const { error: e2 } = await supabase.from("quiz_questions").insert((qs ?? []).map((q: any) => ({ quiz_id: nz.id, question: q.question, options: q.options, correct: q.correct, points: q.points, sort: q.sort, image_url: q.image_url })));
@@ -1412,7 +1413,7 @@ const [submitting, setSubmitting] = useState(false);
     if (opens && closes && new Date(closes) <= new Date(opens)) return toast.error("وقت القفل لازم يكون بعد وقت الفتح");
     if (clean.some((q) => !q.question.trim() || q.options.length < 2 || q.correct >= q.options.length)) return toast.error("كل سؤال يحتاج نصًا واختيارين على الأقل وإجابة صحيحة");
     const { data: auth } = await supabase.auth.getUser();
-    const { data: z, error } = await supabase.from("quizzes").insert({ title: title.trim(), created_by: auth.user.id, published: false, image_url: qimg, opens_at: opens ? new Date(opens).toISOString() : null, closes_at: closes ? new Date(closes).toISOString() : null }).select("id").single();
+    const { data: z, error } = await supabase.from("quizzes").insert({ title: title.trim(), audience, created_by: auth.user.id, published: false, image_url: qimg, opens_at: opens ? new Date(opens).toISOString() : null, closes_at: closes ? new Date(closes).toISOString() : null }).select("id").single();
     if (error) return toast.error(error.message);
     const { error: e2 } = await supabase.from("quiz_questions").insert(clean.map((q, i) => ({ quiz_id: z.id, question: q.question.trim(), options: q.options, correct: q.correct, points: q.points || 0, sort: i, image_url: q.image_url })));
     if (e2) { await supabase.from("quizzes").delete().eq("id", z.id); return toast.error(e2.message); }
