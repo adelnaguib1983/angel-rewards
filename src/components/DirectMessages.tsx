@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-
+import { PersonPic } from "@/components/PersonPic";
 const BUCKET = "message-media";
 const REACTIONS = ["❤️", "👍", "🙏", "😂", "👏"];
 
@@ -156,7 +156,7 @@ export function DirectMessages({ userId, title = "الرسائل" }: { userId: s
       <div className="space-y-2">
         {convos.map((c) => (
           <button key={c.other_id} onClick={() => setOther(c)} className="flex w-full items-center gap-3 rounded-2xl border-2 border-border bg-card p-3 text-right">
-            <span className="text-3xl">{c.avatar ?? "🙂"}</span>
+                          <PersonPic id={c.id} photo={c.photo_url} avatar={c.avatar ?? "🙂"} size="h-9 w-9" className="text-2xl" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <b>{c.full_name}</b>
@@ -251,6 +251,9 @@ function Thread({ userId, other, onBack }: { userId: string; other: any; onBack:
     <div dir="rtl" className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <button onClick={onBack} className="rounded-xl bg-muted px-3 py-1.5 font-bold">→ رجوع</button>
+
+<PersonPic id={other.other_id} photo={other.photo_url} avatar={other.avatar} size="h-9 w-9" />
+
         <b className="text-lg">{other.full_name}</b>
         <span className="text-xs text-muted-foreground">{other.account_type === "servant" ? "خادم" : "مخدوم"}</span>
       </div>
