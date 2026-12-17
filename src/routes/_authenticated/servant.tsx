@@ -30,9 +30,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Birthdays, DailyReadings, PrepArchive, ReadingPlanner, VisitArchive, OT_BOOKS, NT_BOOKS, TodayReadingCard } from "@/components/StaffMemberExtras";
-import { AnnouncementsBoard, NotificationsBell, openAnnouncement } from "@/components/MemberExtras";
+import { AnnouncementsBoard, NotificationsBell, Quizzes, openAnnouncement } from "@/components/MemberExtras";
 import { ServantSuggestionsTab } from "@/components/ServantSuggestionsTab";
 import { PrepMonths } from "@/components/PrepMonths";
+import { ServantGiftShop } from "@/components/ServantGiftShop";
+import { PersonPic } from "@/components/PersonPic";
 import { StageAbsenceAlerts } from "@/components/AbsenceAlertButtons";
 import {
   savePendingAttendanceLocally,
@@ -103,6 +105,20 @@ const SERVANT_TABS = [
     colorClass: "border-purple-400 bg-purple-50/90 text-purple-950 hover:bg-purple-100",
 
     activeClass: "border-purple-600 bg-purple-600 text-white shadow-md",
+  },
+  {
+    key: "servant_quiz",
+    icon: "🧠",
+    label: "مسابقة الخدام",
+    colorClass: "border-indigo-400 bg-indigo-50/90 text-indigo-950 hover:bg-indigo-100",
+    activeClass: "border-indigo-600 bg-indigo-600 text-white shadow-md",
+  },
+  {
+    key: "servant_shop",
+    icon: "🎁",
+    label: "متجر هدايا الخدام",
+    colorClass: "border-pink-400 bg-pink-50/90 text-pink-950 hover:bg-pink-100",
+    activeClass: "border-pink-600 bg-pink-600 text-white shadow-md",
   },
   {
     key: "preparch",
