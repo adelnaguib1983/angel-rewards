@@ -14,6 +14,7 @@ import { NotificationsBell, openAnnouncement } from "@/components/MemberExtras";
 import { showSystemNotification } from "@/lib/pushNotify";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { AcademicStagesManager, WheelQuestionsManager } from "@/components/AdminStagesAndWheel";
+import { PersonPic } from "@/components/PersonPic";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
@@ -216,7 +217,7 @@ useEffect(() => {
 
   return (
     <div className="stage-admin pb-12">
-           <AppHeader stage="admin" name={me.profile?.full_name} avatar={me.profile?.avatar} isAdmin>
+                    <AppHeader stage="admin" name={me.profile?.full_name} avatar={me.profile?.avatar} photo={me.profile?.photo_url} isAdmin>
         <NotificationsBell onOpen={openAnnouncement} />
       </AppHeader>
       <main className="mx-auto max-w-5xl px-3">
