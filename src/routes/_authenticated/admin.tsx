@@ -1433,10 +1433,10 @@ const [submitting, setSubmitting] = useState(false);
       <section className={card}>
         <h2 className="mb-3 text-xl font-extrabold">مسابقة جديدة</h2>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان المسابقة (مثال: مسابقة الأسبوع الأول)" />
-        <select value={audience} onChange={(e) => setAudience(e.target.value)} className="w-full rounded-xl border-2 border-border bg-background px-3 py-2 text-sm font-bold">
-          <option value="member">🦁 مسابقة للمخدومين</option>
-          <option value="servant">📘 مسابقة الخدام (تظهر للخدام بس)</option>
-        </select>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setAudience("member")} className={`rounded-xl py-2 text-sm font-extrabold ${audience === "member" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>🦁 مسابقات المخدومين</button>
+          <button type="button" onClick={() => setAudience("servant")} className={`rounded-xl py-2 text-sm font-extrabold ${audience === "servant" ? "bg-sky text-primary-foreground" : "bg-muted"}`}>📘 مسابقات الخدام</button>
+        </div>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           <label className="text-xs font-bold">⏰ وقت الفتح<Input type="datetime-local" value={opens} onChange={(e) => setOpens(e.target.value)} /></label>
           <label className="text-xs font-bold">🔒 وقت القفل<Input type="datetime-local" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
