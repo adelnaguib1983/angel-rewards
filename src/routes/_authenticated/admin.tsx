@@ -1386,7 +1386,7 @@ function ServantConsecutiveAbsence() {
 /* ---------- Quizzes ---------- */
 function AdminQuizzes() {
   const qc = useQueryClient();
-  const blank = () => ({ question: "", options: ["", "", "", ""], correct: null, points: 5, image_url: null });
+   const blank = () => ({ question: "", options: ["", "", "", ""], correct: null, points: 5, image_url: null, time_seconds: 30 });
   const [opens, setOpens] = useState("");
   const [closes, setCloses] = useState("");
   const [qimg, setQimg] = useState<string | null>(null);
