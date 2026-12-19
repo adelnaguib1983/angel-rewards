@@ -1406,7 +1406,7 @@ const [submitting, setSubmitting] = useState(false);
     const { data: nz, error } = await supabase.from("quizzes").insert({ title: z.title, audience: z.audience ?? "member", created_by: auth.user.id, published: true, status: "published", image_url: z.image_url, opens_at: new Date().toISOString(), closes_at: null }).select("id").single();
     if (error) return toast.error(error.message);
     const { data: qs } = await supabase.from("quiz_questions").select("*").eq("quiz_id", z.id).order("sort");
-    const { error: e2 } = await supabase.from("quiz_questions").insert((qs ?? []).map((q: any) => ({ quiz_id: nz.id, question: q.question, options: q.options, correct: q.correct, points: q.points, sort: q.sort, image_url: q.image_url })));
+    const { error: e2 } = await supabase.from("quiz_questions").insert((qs ?? []).map((q: any) => ({ quiz_id: nz.id, question: q.question, options: q.options, correct: q.correct, points: q.points, sort: q.sort, image_url: q.image_url, time_seconds: q.time_seconds })));
     if (e2) { await supabase.from("quizzes").delete().eq("id", nz.id); return toast.error(e2.message); }
     await supabase.from("quizzes").update({ published: false }).eq("id", z.id);
     toast.success("تمت إعادة النشر كدفعة جديدة 🎉");
@@ -1422,7 +1422,7 @@ const [submitting, setSubmitting] = useState(false);
     const { data: auth } = await supabase.auth.getUser();
     const { data: z, error } = await supabase.from("quizzes").insert({ title: title.trim(), audience, created_by: auth.user.id, published: false, image_url: qimg, opens_at: opens ? new Date(opens).toISOString() : null, closes_at: closes ? new Date(closes).toISOString() : null }).select("id").single();
     if (error) return toast.error(error.message);
-    const { error: e2 } = await supabase.from("quiz_questions").insert(clean.map((q, i) => ({ quiz_id: z.id, question: q.question.trim(), options: q.options, correct: q.correct, points: q.points || 0, sort: i, image_url: q.image_url })));
+    const { error: e2 } = await supabase.from("quiz_questions").insert(clean.map((q, i) => ({ quiz_id: z.id, question: q.question.trim(), options: q.options, correct: q.correct, points: q.points || 0, sort: i, image_url: q.image_url, time_seconds: q.time_seconds || null })));
     if (e2) { await supabase.from("quizzes").delete().eq("id", z.id); return toast.error(e2.message); }
     const { error: e3 } = await supabase.from("quizzes").update({ published: true }).eq("id", z.id);
     if (e3) return toast.error(e3.message);
