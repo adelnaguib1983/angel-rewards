@@ -1121,6 +1121,8 @@ function AiQuizGeneratorSection() {
                   <div className="flex items-center gap-1">
                     <span className="text-xs font-bold">الدرجة:</span>
                     <input type="number" value={q.points || 5} onChange={(e) => upd(idx, { points: Number(e.target.value) })} className="w-16 rounded-lg border border-border bg-card px-2 py-0.5 text-center text-xs font-bold" />
+                                       <span className="text-xs font-bold">⏱️ ثواني:</span>
+                    <input type="number" min={5} max={600} value={q.time_seconds ?? secondsPerQuestion} onChange={(e) => upd(idx, { time_seconds: Number(e.target.value) })} className="w-16 rounded-lg border border-border bg-card px-2 py-0.5 text-center text-xs font-bold" />
                     <button onClick={() => setDraft((d) => d && ({ ...d, questions: d.questions.filter((_, j) => j !== idx) }))} className="ml-1 text-xs text-destructive" title="حذف السؤال">✕</button>
                   </div>
                 </div>
