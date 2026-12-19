@@ -876,7 +876,8 @@ function AiQuizGeneratorSection() {
   const [verses, setVerses] = useState("");
   const [count, setCount] = useState<number>(10);
   const [pointsPerQuestion, setPointsPerQuestion] = useState<number>(3);
-
+  const [secondsPerQuestion, setSecondsPerQuestion] = useState<number>(30);
+  const [quizAudience, setQuizAudience] = useState<"member" | "servant">("member");
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [title, setTitle] = useState("مسابقة أبطال الملاك الأسبوعية");
@@ -986,13 +987,14 @@ function AiQuizGeneratorSection() {
     try {
       const { error } = await supabase.rpc("servant_submit_quiz", {
         _title: title.trim(),
-        _questions: draft.questions,
+              _questions: draft.questions.map((q: any) => ({ ...q, time_seconds: q.time_seconds ?? secondsPerQuestion })),
         _opens_at: opens ? new Date(opens).toISOString() : null,
         _closes_at: closes ? new Date(closes).toISOString() : null,
         _source: sourceType === "image" ? selectedImage : null,
+                _audience: quizAudience,
       });
       if (error) throw error;
-      toast.success("تم إرسال المسابقة للمشرف للاعتماد قبل نشرها للمخدومين ✅");
+           toast.success(quizAudience === "servant" ? "تم إرسال مسابقة الخدام للمشرف للاعتماد ✅" : "تم إرسال المسابقة للمشرف للاعتماد قبل نشرها للمخدومين ✅");
       setDraft(null); setTextContent(""); setSelectedImage(null); setVoiceFile(null); setVideoFile(null);
       qc.invalidateQueries({ queryKey: ["my-quizzes"] });
       qc.invalidateQueries({ queryKey: ["admin-quizzes"] });
@@ -1092,7 +1094,17 @@ function AiQuizGeneratorSection() {
               <option value={10}>١٠ درجات</option>
             </select>
           </label>
-
+          <label className="text-xs font-bold flex items-center gap-1.5">
+            ⏱️ وقت كل سؤال (ثانية):
+            <input type="number" min={5} max={600} value={secondsPerQuestion} onChange={(e) => setSecondsPerQuestion(Number(e.target.value))} className="w-20 rounded-xl border-2 border-border bg-background px-3 py-1.5 text-sm font-bold" />
+          </label>
+          <label className="text-xs font-bold flex items-center gap-1.5">
+            المسابقة لمين:
+            <select value={quizAudience} onChange={(e) => setQuizAudience(e.target.value as any)} className="rounded-xl border-2 border-border bg-background px-3 py-1.5 text-sm font-bold">
+              <option value="member">🦁 للمخدومين</option>
+              <option value="servant">📘 للخدام</option>
+            </select>
+          </label>
           <button disabled={loading} onClick={handleGenerate} className="pop mr-auto rounded-2xl bg-sky px-6 py-2.5 font-extrabold text-primary-foreground disabled:opacity-60">
             {loading ? "جاري التحليل والتوليد..." : "توليد الأسئلة تلقائياً ⚡"}
           </button>
