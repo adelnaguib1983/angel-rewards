@@ -1447,6 +1447,7 @@ const [submitting, setSubmitting] = useState(false);
           <div key={i} className="mt-3 rounded-2xl bg-muted p-3">
             <div className="flex gap-2"><Input value={q.question} onChange={(e) => upd(i, { question: e.target.value })} placeholder={`السؤال ${i + 1}`} />
               <Input type="number" className="w-20" value={q.points} onChange={(e) => upd(i, { points: +e.target.value })} title="الدرجة" />
+                            <Input type="number" min={0} className="w-24" value={q.time_seconds ?? ""} onChange={(e) => upd(i, { time_seconds: e.target.value === "" ? null : +e.target.value })} placeholder="⏱️ ثواني" title="وقت السؤال بالثواني (فاضي = من غير وقت)" />
               <label className="cursor-pointer rounded-lg bg-card px-2 py-1 text-lg" title="صورة للسؤال">📷<input type="file" accept="image/*" className="hidden" onChange={(e) => pickImg(e, (u) => upd(i, { image_url: u }))} /></label>
               {qs.length > 1 && <button onClick={() => setQs(qs.filter((_, j) => j !== i))} className="text-destructive">✕</button>}</div>
             {q.image_url && <div className="mt-2 flex items-center gap-2"><img src={q.image_url} alt="" className="h-16 rounded-lg" /><button onClick={() => upd(i, { image_url: null })} className="text-xs text-destructive">إزالة</button></div>}
@@ -1470,7 +1471,7 @@ const [submitting, setSubmitting] = useState(false);
       </section>
       <PendingQuizApprovals />
       <QuizLeague />
-      <section className="space-y-2">{quizzes?.map((z) => (
+           <section className="space-y-2">{quizzes?.filter((z) => (z.audience ?? "member") === audience).map((z) => (
         <div key={z.id} className={`${card} flex flex-wrap items-center justify-between gap-2`}>
                   <span className="font-extrabold">🧠 {z.audience === "servant" && <span className="rounded-full bg-sky px-2 py-0.5 text-[10px] text-primary-foreground">للخدام</span>} {z.title} <span className="text-xs text-muted-foreground">{new Date(z.created_at).toLocaleDateString("ar-EG")}{z.opens_at && ` · يفتح ${new Date(z.opens_at).toLocaleString("ar-EG")}`}{z.closes_at && ` · يقفل ${new Date(z.closes_at).toLocaleString("ar-EG")}`}</span></span>
           <div className="flex gap-2"><button onClick={() => setResults({ id: z.id, title: z.title })} className="rounded-xl bg-secondary px-3 py-1.5 text-sm font-bold text-secondary-foreground">النتائج</button>
