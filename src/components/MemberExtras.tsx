@@ -297,9 +297,11 @@ export function Quizzes({ audience = "member" }: { audience?: "member" | "servan
   const qc = useQueryClient();
   const [active, setActive] = useState<{ id: string; title: string; image_url?: string } | null>(null);
   const [busyQ, setBusyQ] = useState<string | null>(null);
+  const [tick, setTick] = useState(() => Date.now());
+  const [skew, setSkew] = useState(0); // فرق ساعة الموبايل عن ساعة السيرفر
   const { data: quizzes } = useQuery({
     queryKey: ["quizzes", audience],
-      queryFn: async () => (await supabase.from("quizzes").select("id,title,created_at,opens_at,closes_at,image_url").eq("published", true).eq("audience", audience).order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () => (await supabase.from("quizzes").select("id,title,created_at,opens_at,closes_at,image_url").eq("published", true).eq("audience", audience).order("created_at", { ascending: false })).data ?? [],
   });
   const { data: attempts } = useQuery({
     queryKey: ["myAttempts"],
@@ -308,47 +310,134 @@ export function Quizzes({ audience = "member" }: { audience?: "member" | "servan
   const { data: questions } = useQuery({
     queryKey: ["quizQ", active?.id],
     enabled: !!active,
-    queryFn: async () => (await supabase.rpc("quiz_questions_v2", { _quiz: active.id })).data ?? [],
+    staleTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("quiz_questions_v2", { _quiz: active.id });
+      if (error) throw error;
+      const rows = data ?? [];
+      if (rows[0]?.server_now) setSkew(new Date(rows[0].server_now).getTime() - Date.now());
+      return rows;
+    },
   });
+
+  // عدّاد بيتحدث كل ثانية طول ما المسابقة مفتوحة
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [active]);
+
+  const nowServer = tick + skew;
+  // الثواني الباقية للسؤال (null = سؤال من غير وقت أو لسه ما اتفتحش)
+  const leftOf = (q) =>
+    q.time_seconds > 0 && q.opened_at
+      ? Math.max(0, Math.ceil((new Date(q.opened_at).getTime() + q.time_seconds * 1000 - nowServer) / 1000))
+      : null;
+
+  // لما وقت سؤال يخلص: نحدّث من السيرفر علشان يتقفل ويفتح السؤال اللي بعده
+  const timeUpIds = (questions ?? []).filter((q) => q.my_choice === null && !q.expired && leftOf(q) === 0).map((q) => q.id).join(",");
+  useEffect(() => {
+    if (!timeUpIds) return;
+    const t = setInterval(() => qc.invalidateQueries({ queryKey: ["quizQ", active?.id] }), 3000);
+    return () => clearInterval(t);
+  }, [timeUpIds, active?.id, qc]);
+
+  // فتح السؤال: العداد بيبدأ من اللحظة دي
+  const openQ = async (qid: string) => {
+    setBusyQ(qid);
+    const { error } = await supabase.rpc("open_quiz_question", { _question: qid });
+    setBusyQ(null);
+    if (error) return toast.error(error.message);
+    await qc.invalidateQueries({ queryKey: ["quizQ", active?.id] });
+  };
+
   const answer = async (qid: string, idx: number) => {
     setBusyQ(qid);
     const { data, error } = await supabase.rpc("answer_question", { _question: qid, _choice: idx });
     setBusyQ(null);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      qc.invalidateQueries({ queryKey: ["quizQ", active?.id] });
+      return;
+    }
     data.correct ? toast.success(`إجابة صحيحة! +${data.points} نقطة 🎉`) : toast.error("إجابة خاطئة 😔");
     if (data.correct) {
-  triggerCheerEffect({
-    type: "quiz",
-    points: data.points,
-    subtitle: `إجابة صحيحة في «${active?.title ?? "المسابقة"}»`,
-  });
-}
+      triggerCheerEffect({
+        type: "quiz",
+        points: data.points,
+        subtitle: `إجابة صحيحة في «${active?.title ?? "المسابقة"}»`,
+      });
+    }
     qc.invalidateQueries({ queryKey: ["quizQ", active?.id] });
     qc.invalidateQueries({ queryKey: ["myAttempts"] });
     qc.invalidateQueries({ queryKey: ["stats"] });
   };
+
   const now = Date.now();
   const state = (z) => z.opens_at && new Date(z.opens_at).getTime() > now ? "soon" : z.closes_at && new Date(z.closes_at).getTime() <= now ? "closed" : "open";
   const fmt = (d) => new Date(d).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
+
   if (active) {
-    const done = questions?.filter((q) => q.my_choice !== null).length ?? 0;
+    const done = questions?.filter((q) => q.my_choice !== null || q.expired).length ?? 0;
     const score = questions?.filter((q) => q.is_correct).reduce((s, q) => s + q.points, 0) ?? 0;
     return (
       <section className="space-y-4">
         <button onClick={() => setActive(null)} className="text-sm font-bold text-primary">→ رجوع للمسابقات</button>
         <h2 className="text-2xl font-extrabold">🧠 {active.title}</h2>
         {active.image_url && <img src={active.image_url} alt="" className="max-h-64 w-full rounded-3xl object-cover" />}
-        {!!questions?.length && <div className="rounded-2xl bg-muted p-3 text-sm font-bold">أجبت {done} من {questions.length} · درجتك {score}. كل سؤال يُجاب مرة واحدة فقط.</div>}
+        {!!questions?.length && (
+          <div className="rounded-2xl bg-muted p-3 text-sm font-bold">
+            خلصت {done} من {questions.length} · درجتك {score}. كل سؤال بيفتح بعد ما تخلص اللي قبله، وبيتقفل لما وقته يخلص ⏱️
+          </div>
+        )}
         {questions?.map((q, i) => {
           const answered = q.my_choice !== null;
+          const left = leftOf(q);
+          const timeUp = !answered && (q.expired || left === 0);
+          const finished = answered || timeUp;
+
+          // سؤال لسه ما اتفتحش
+          if (q.question === null) {
+            return (
+              <div key={q.id} className="rounded-3xl border-2 border-dashed border-border bg-muted/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-extrabold">{i + 1}. 🔒 سؤال مقفول</span>
+                  {q.locked ? (
+                    <span className="text-xs font-bold text-muted-foreground">بيفتح بعد ما تحل السؤال اللي قبله</span>
+                  ) : (
+                    <button disabled={busyQ === q.id} onClick={() => openQ(q.id)} className="rounded-2xl bg-secondary px-4 py-2 font-bold text-secondary-foreground disabled:opacity-60">
+                      🔓 افتح السؤال{q.time_seconds > 0 ? ` · ⏱️ ${q.time_seconds} ثانية` : ""}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          }
+
           return (
             <div key={q.id} className="float-in rounded-3xl border-2 border-border bg-card p-4 pop">
-              <div className="font-extrabold">{i + 1}. {q.question} <span className="text-xs text-muted-foreground">({q.points} درجة)</span></div>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="font-extrabold">{i + 1}. {q.question} <span className="text-xs text-muted-foreground">({q.points} درجة)</span></div>
+                {left !== null && !answered && (
+                  <span className={`rounded-full px-3 py-1 text-sm font-black ${timeUp || left <= 5 ? "bg-destructive text-destructive-foreground" : "bg-muted"}`}>
+                    {timeUp ? "⏰ انتهى الوقت" : `⏱️ ${left} ث`}
+                  </span>
+                )}
+              </div>
+              {left !== null && !finished && (
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+                  <div className={`h-full transition-all ${left <= 5 ? "bg-destructive" : "bg-primary"}`} style={{ width: `${Math.min(100, (left / q.time_seconds) * 100)}%` }} />
+                </div>
+              )}
               {q.image_url && <img src={q.image_url} alt="" className="mt-2 max-h-56 rounded-2xl object-contain" />}
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {q.options.map((o, idx) => {
-                  const cls = !answered ? "border-border hover:bg-muted" : idx === q.correct ? "border-accent bg-accent text-accent-foreground" : idx === q.my_choice ? "border-destructive bg-destructive text-destructive-foreground" : "border-border opacity-60";
-                  return <button key={idx} disabled={answered || busyQ === q.id} onClick={() => answer(q.id, idx)} className={`rounded-2xl border-2 p-3 text-right font-bold transition ${cls}`}>{o}{answered && idx === q.correct && " ✓"}{answered && idx === q.my_choice && idx !== q.correct && " ✗"}</button>;
+                  const cls = !finished ? "border-border hover:bg-muted" : idx === q.correct ? "border-accent bg-accent text-accent-foreground" : idx === q.my_choice ? "border-destructive bg-destructive text-destructive-foreground" : "border-border opacity-60";
+                  return (
+                    <button key={idx} disabled={finished || busyQ === q.id} onClick={() => answer(q.id, idx)} className={`rounded-2xl border-2 p-3 text-right font-bold transition ${cls}`}>
+                      {o}{finished && idx === q.correct && " ✓"}{answered && idx === q.my_choice && idx !== q.correct && " ✗"}
+                    </button>
+                  );
                 })}
               </div>
             </div>
