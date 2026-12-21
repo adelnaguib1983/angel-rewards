@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ACADEMIC_YEARS } from "@/lib/app";
 
+type AuthMode = "in" | "up" | "admin" | "forgot" | "new_church";
+
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
@@ -22,9 +24,10 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const [mode, setMode] = useState<"in" | "up" | "admin" | "forgot">("in");
+  const [mode, setMode] = useState<AuthMode>("in");
   const [role, setRole] = useState<"member" | "servant">("member");
   const servant = role === "servant";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -33,53 +36,59 @@ function AuthPage() {
   const [birth, setBirth] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [churchCode, setChurchCode] = useState("");
+  const [newChurchName, setNewChurchName] = useState("");
+
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<"" | "signup" | "reset">("");
   const navigate = useNavigate();
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedChurchCode = churchCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
       if (mode === "up") {
-        // التحقق الإجباري من البيانات
         if (!name.trim()) throw new Error("الاسم بالكامل إجباري");
         if (!phone.trim() || !/^01[0125][0-9]{8}$/.test(phone.trim())) {
           throw new Error("رقم الموبايل غير صحيح (يجب أن يبدأ بـ 01 ويتكون من 11 رقماً)");
         }
         if (!address.trim()) throw new Error("العنوان إجباري");
         if (!birth) throw new Error("تاريخ الميلاد إجباري");
+        if (!normalizedChurchCode) throw new Error("كود الخدمة أو الكنيسة إجباري");
 
         const d = new Date(birth);
         const age = (Date.now() - d.getTime()) / (365.25 * 864e5);
         if (isNaN(age)) throw new Error("تاريخ الميلاد غير صالح");
 
         if (servant) {
-          if (age < 18 || age > 100) throw new Error("تاريخ ميلاد الخادم غير صحيح (العمر بين 18 و 100 سنة)");
+          if (age < 18 || age > 100) {
+            throw new Error("تاريخ ميلاد الخادم غير صحيح (العمر بين 18 و 100 سنة)");
+          }
         } else {
-          if (age < 5 || age > 30) throw new Error("تاريخ ميلاد المخدوم غير صحيح (العمر بين 5 و 30 سنة)");
+          if (age < 5 || age > 30) {
+            throw new Error("تاريخ ميلاد المخدوم غير صحيح (العمر بين 5 و 30 سنة)");
+          }
           if (!year) throw new Error("يرجى اختيار المرحلة الدراسية");
         }
 
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim().toLowerCase(),
+          email: normalizedEmail,
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: servant
-              ? {
-                              data: servant
-              ? {
-                  full_name: name.trim(),
-                 class_name: cls.trim(),
-                  phone: phone.trim(),
-                  address: address.trim(),
-                  birth_date: birth,
-                  account_type: "servant",
-                 account_type: "member",
-                  church_code: churchCode.trim().toUpperCase(),
-                }
-        
+            data: {
+              full_name: name.trim(),
+              class_name: cls.trim(),
+              academic_year: servant ? undefined : year,
+              phone: phone.trim(),
+              address: address.trim(),
+              birth_date: birth,
+              account_type: servant ? "servant" : "member",
+              church_code: normalizedChurchCode,
+            },
           },
         });
 
@@ -88,32 +97,39 @@ function AuthPage() {
           navigate({ to: servant ? "/servant" : "/home" });
           return;
         }
-               setSent("signup");
+        setSent("signup");
       } else if (mode === "new_church") {
         if (!name.trim()) throw new Error("اسم أمين الخدمة أو الكاهن إجباري");
         if (!newChurchName.trim()) throw new Error("اسم الخدمة أو الكنيسة إجباري");
-        if (!churchCode.trim()) throw new Error("كود الخدمة بالإنجليزية إجباري (مثال: ST-GEORGE)");
+        if (!normalizedChurchCode) {
+          throw new Error("كود الخدمة بالإنجليزية إجباري (مثال: ST-GEORGE)");
+        }
         if (!phone.trim()) throw new Error("رقم الموبايل إجباري");
 
-        // تسجيل الحساب كأدمن
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim().toLowerCase(),
+          email: normalizedEmail,
           password,
           options: {
+            emailRedirectTo: window.location.origin,
             data: {
               full_name: name.trim(),
               phone: phone.trim(),
               account_type: "admin",
+              church_code: normalizedChurchCode,
             },
           },
         });
         if (error) throw error;
 
-        // إنشاء الكنيسة وتعيين هذا الحساب مشرفاً عليها
-        const codeClean = churchCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+        if (!data.session) {
+          toast.info("تم إنشاء الحساب. يرجى تأكيد البريد الإلكتروني ثم تسجيل الدخول لإتمام إنشاء الخدمة.");
+          setSent("signup");
+          return;
+        }
+
         const { error: churchErr } = await supabase.rpc("create_new_church", {
           _church_name: newChurchName.trim(),
-          _church_code: codeClean,
+          _church_code: normalizedChurchCode,
         });
         if (churchErr) throw churchErr;
 
@@ -121,22 +137,23 @@ function AuthPage() {
         navigate({ to: "/admin" });
         return;
       } else if (mode === "forgot") {
-
-      } else if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throw error;
         setSent("reset");
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim().toLowerCase(),
+          email: normalizedEmail,
           password,
         });
         if (error) throw error;
 
         if (mode === "admin") {
-          const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
+          const { data: roles } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", data.user.id);
           if (!roles?.some((r) => r.role === "admin")) {
             await supabase.auth.signOut();
             throw new Error("هذا الحساب ليس لديه صلاحية مشرف");
@@ -163,7 +180,7 @@ function AuthPage() {
     }
   }
 
-    const titles = {
+  const titles: Record<AuthMode, string> = {
     in: servant ? "أهلاً يا جبار البأس 🙏" : "أهلاً يا بطل 👋",
     up: servant ? "تسجيل خادم جديد 📘" : "انضم للأبطال ⚡",
     admin: "دخول المشرف 🛡️",
@@ -171,8 +188,7 @@ function AuthPage() {
     new_church: "تسجيل خدمة جديدة ⛪",
   };
 
-
-  const switchTo = (m: typeof mode) => {
+  const switchTo = (m: AuthMode) => {
     setMode(m);
     setSent("");
   };
@@ -187,10 +203,14 @@ function AuthPage() {
         <div className="stage-bar -mx-7 -mt-7 mb-5 h-2" />
         <Link to="/" className="text-sm text-muted-foreground">← الرئيسية</Link>
 
-        {mode !== "forgot" && (
+        {mode !== "forgot" && mode !== "new_church" && (
           <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-muted p-1">
             <button
-              onClick={() => { setRole("member"); switchTo(mode === "admin" ? "in" : mode); }}
+              type="button"
+              onClick={() => {
+                setRole("member");
+                switchTo(mode === "admin" ? "in" : mode);
+              }}
               className={`rounded-xl py-2 text-sm font-bold transition ${
                 mode !== "admin" && !servant ? "bg-primary text-primary-foreground pop" : ""
               }`}
@@ -198,7 +218,11 @@ function AuthPage() {
               🦁 مخدوم
             </button>
             <button
-              onClick={() => { setRole("servant"); switchTo(mode === "admin" ? "in" : mode); }}
+              type="button"
+              onClick={() => {
+                setRole("servant");
+                switchTo(mode === "admin" ? "in" : mode);
+              }}
               className={`rounded-xl py-2 text-sm font-bold transition ${
                 mode !== "admin" && servant ? "bg-sky text-primary-foreground pop" : ""
               }`}
@@ -206,6 +230,7 @@ function AuthPage() {
               📘 خادم
             </button>
             <button
+              type="button"
               onClick={() => switchTo("admin")}
               className={`rounded-xl py-2 text-sm font-bold transition ${
                 mode === "admin" ? "bg-secondary text-secondary-foreground pop" : ""
@@ -224,7 +249,9 @@ function AuthPage() {
             {sent === "signup" ? (
               <>
                 <p className="mt-3 font-bold">تم إرسال طلب التسجيل.</p>
-                <p className="mt-2 text-sm text-muted-foreground">سجّل دخولك، وسيتم تفعيل حسابك بعد موافقة المشرف.</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  سجّل دخولك، وسيتم تفعيل حسابك بعد موافقة المشرف.
+                </p>
               </>
             ) : (
               <p className="mt-3 font-bold">أرسلنا رابط تغيير كلمة المرور إلى بريدك.</p>
@@ -236,7 +263,12 @@ function AuthPage() {
               <>
                 <div>
                   <Label>الاسم بالكامل *</Label>
-                  <Input required placeholder="الاسم ثلاثي أو رباعي" value={name} onChange={(e) => setName(e.target.value)} />
+                  <Input
+                    required
+                    placeholder="الاسم ثلاثي أو رباعي"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
                 </div>
 
                 {!servant && (
@@ -257,7 +289,11 @@ function AuthPage() {
                     </div>
                     <div>
                       <Label>الفصل</Label>
-                      <Input value={cls} onChange={(e) => setCls(e.target.value)} placeholder="اسم الفصل (اختياري)" />
+                      <Input
+                        value={cls}
+                        onChange={(e) => setCls(e.target.value)}
+                        placeholder="اسم الفصل (اختياري)"
+                      />
                     </div>
                   </div>
                 )}
@@ -265,7 +301,12 @@ function AuthPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label>تاريخ الميلاد *</Label>
-                    <Input type="date" required value={birth} onChange={(e) => setBirth(e.target.value)} />
+                    <Input
+                      type="date"
+                      required
+                      value={birth}
+                      onChange={(e) => setBirth(e.target.value)}
+                    />
                   </div>
                   <div>
                     <Label>الموبايل *</Label>
@@ -283,8 +324,15 @@ function AuthPage() {
 
                 <div>
                   <Label>العنوان بالكامل *</Label>
-                  <Input required maxLength={200} placeholder="الشارع، المنطقة، رقم العقار" value={address} onChange={(e) => setAddress(e.target.value)} />
-                             </div>
+                  <Input
+                    required
+                    maxLength={200}
+                    placeholder="الشارع، المنطقة، رقم العقار"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                  />
+                </div>
+
                 <div>
                   <Label>كود الخدمة أو الكنيسة ⛪ *</Label>
                   <Input
@@ -294,17 +342,14 @@ function AuthPage() {
                     value={churchCode}
                     onChange={(e) => setChurchCode(e.target.value.toUpperCase())}
                   />
-                  <p className="mt-1 text-xs text-muted-foreground">اطلب كود الخدمة من أمين خدمتك لتنضم لكنيستك وفصلك مباشرة.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    اطلب كود الخدمة من أمين خدمتك لتنضم لكنيستك وفصلك مباشرة.
+                  </p>
                 </div>
               </>
             )}
 
-                </div>
-              </>
-            )}
-
-            <div>
-                         {mode === "new_church" && (
+            {mode === "new_church" && (
               <>
                 <div>
                   <Label>اسم الكنيسة أو الخدمة ⛪ *</Label>
@@ -322,9 +367,13 @@ function AuthPage() {
                     required
                     placeholder="مثال: GEORGE-2026 (حروف وأرقام إنجليزية)"
                     value={churchCode}
-                    onChange={(e) => setChurchCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))}
+                    onChange={(e) =>
+                      setChurchCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))
+                    }
                   />
-                  <p className="mt-1 text-xs text-muted-foreground">هذا الكود سيعطيه المشرف للخدام والمخدومين عند التسجيل.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    هذا الكود سيعطيه المشرف للخدام والمخدومين عند التسجيل.
+                  </p>
                 </div>
                 <div>
                   <Label>اسم أمين الخدمة أو الكاهن المسؤول *</Label>
@@ -349,41 +398,73 @@ function AuthPage() {
               </>
             )}
 
+            <div>
               <Label>البريد الإلكتروني *</Label>
-              <Input type="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input
+                type="email"
+                dir="ltr"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
 
             {mode !== "forgot" && (
               <div>
                 <div className="flex items-center justify-between">
                   <Label>كلمة المرور *</Label>
-                  {mode !== "up" && (
-                    <button type="button" onClick={() => switchTo("forgot")} className="text-xs font-bold text-primary">
+                  {mode !== "up" && mode !== "new_church" && (
+                    <button
+                      type="button"
+                      onClick={() => switchTo("forgot")}
+                      className="text-xs font-bold text-primary"
+                    >
                       نسيت كلمة المرور؟
                     </button>
                   )}
                 </div>
-                <Input type="password" dir="ltr" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input
+                  type="password"
+                  dir="ltr"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
               </div>
             )}
 
             <button
+              type="submit"
               disabled={busy}
               className="pop w-full rounded-2xl bg-primary py-3 text-lg font-extrabold text-primary-foreground disabled:opacity-60"
             >
-                          {busy ? "..." : { in: "دخول", admin: "دخول كمشرف", up: "إرسال طلب التسجيل", forgot: "أرسل رابط التغيير", new_church: "إنشاء الخدمة وتفعيل الحساب" }[mode]}
-
+              {busy
+                ? "..."
+                : {
+                    in: "دخول",
+                    admin: "دخول كمشرف",
+                    up: "إرسال طلب التسجيل",
+                    forgot: "أرسل رابط التغيير",
+                    new_church: "إنشاء الخدمة وتفعيل الحساب",
+                  }[mode]}
             </button>
           </form>
         )}
 
         <button
+          type="button"
           onClick={() => switchTo(mode === "in" ? "up" : "in")}
           className="mt-5 w-full text-center text-sm font-bold text-primary"
         >
-          {mode === "in" ? "ليس لديك حساب؟ سجّل الآن" : mode === "up" ? "لديك حساب؟ ادخل" : "رجوع لتسجيل الدخول"}
+          {mode === "in"
+            ? "ليس لديك حساب؟ سجّل الآن"
+            : mode === "up"
+              ? "لديك حساب؟ ادخل"
+              : "رجوع لتسجيل الدخول"}
         </button>
-              {mode !== "new_church" ? (
+
+        {mode !== "new_church" ? (
           <button
             type="button"
             onClick={() => switchTo("new_church")}
@@ -400,7 +481,6 @@ function AuthPage() {
             ← رجوع لشاشة تسجيل الدخول
           </button>
         )}
-
       </div>
     </main>
   );
