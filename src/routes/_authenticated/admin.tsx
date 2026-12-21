@@ -78,6 +78,14 @@ function loadSeenTabs(): Record<string, string> {
 function Admin() {
   const { data: me, isLoading } = useMe();
   const [activeTab, setActiveTab] = useState<Tab | null>(null);
+    const { data: myChurch } = useQuery({
+    queryKey: ["my-church-info"],
+    queryFn: async () => {
+      const { data } = await supabase.from("churches").select("name, code").maybeSingle();
+      return data;
+    },
+  });
+
   const [seenMap, setSeenMap] = useState<Record<string, string>>(() => loadSeenTabs());
   const qc = useQueryClient();
 
