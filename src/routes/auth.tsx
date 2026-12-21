@@ -79,16 +79,7 @@ function AuthPage() {
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: {
-              full_name: name.trim(),
-              class_name: cls.trim(),
-              academic_year: servant ? undefined : year,
-              phone: phone.trim(),
-              address: address.trim(),
-              birth_date: birth,
-              account_type: servant ? "servant" : "member",
-              church_code: normalizedChurchCode,
-            },
+           
           },
         });
 
