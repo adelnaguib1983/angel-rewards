@@ -242,6 +242,14 @@ useEffect(() => {
           </div>
           <BirthdaysButton />
         </div>
+        {myChurch && (
+          <div className="my-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-2 text-xs font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 sm:text-sm">
+            <span>⛪ الكنيسة: <strong>{myChurch.name}</strong></span>
+            <span className="font-mono text-sm font-extrabold rounded-xl bg-white px-2.5 py-0.5 border border-amber-200 dark:bg-amber-900">
+              كود الانضمام لخدامك ومخدوميك: {myChurch.code}
+            </span>
+          </div>
+        )}
 
         {/* شبكة التبويبات المنظمة والمضغوطة مع اسم كامل وعداد غير مفتوح لكل تبويب */}
         <nav className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6">
