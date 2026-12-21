@@ -68,11 +68,14 @@ function AuthPage() {
             emailRedirectTo: window.location.origin,
             data: servant
               ? {
+                              data: servant
+              ? {
                   full_name: name.trim(),
                   phone: phone.trim(),
                   address: address.trim(),
                   birth_date: birth,
                   account_type: "servant",
+                  church_code: churchCode.trim().toUpperCase(),
                 }
               : {
                   full_name: name.trim(),
@@ -82,7 +85,9 @@ function AuthPage() {
                   phone: phone.trim(),
                   address: address.trim(),
                   account_type: "member",
+                  church_code: churchCode.trim().toUpperCase(),
                 },
+
           },
         });
 
@@ -91,7 +96,40 @@ function AuthPage() {
           navigate({ to: servant ? "/servant" : "/home" });
           return;
         }
-        setSent("signup");
+               setSent("signup");
+      } else if (mode === "new_church") {
+        if (!name.trim()) throw new Error("اسم أمين الخدمة أو الكاهن إجباري");
+        if (!newChurchName.trim()) throw new Error("اسم الخدمة أو الكنيسة إجباري");
+        if (!churchCode.trim()) throw new Error("كود الخدمة بالإنجليزية إجباري (مثال: ST-GEORGE)");
+        if (!phone.trim()) throw new Error("رقم الموبايل إجباري");
+
+        // تسجيل الحساب كأدمن
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim().toLowerCase(),
+          password,
+          options: {
+            data: {
+              full_name: name.trim(),
+              phone: phone.trim(),
+              account_type: "admin",
+            },
+          },
+        });
+        if (error) throw error;
+
+        // إنشاء الكنيسة وتعيين هذا الحساب مشرفاً عليها
+        const codeClean = churchCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+        const { error: churchErr } = await supabase.rpc("create_new_church", {
+          _church_name: newChurchName.trim(),
+          _church_code: codeClean,
+        });
+        if (churchErr) throw churchErr;
+
+        toast.success("تم إنشاء الخدمة بنجاح وتعيينك مشرفاً!");
+        navigate({ to: "/admin" });
+        return;
+      } else if (mode === "forgot") {
+
       } else if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -133,12 +171,14 @@ function AuthPage() {
     }
   }
 
-  const titles = {
-    in: servant ? "أهلاً يا خادم 🙏" : "أهلاً يا بطل 👋",
+    const titles = {
+    in: servant ? "أهلاً يا جبار البأس 🙏" : "أهلاً يا بطل 👋",
     up: servant ? "تسجيل خادم جديد 📘" : "انضم للأبطال ⚡",
     admin: "دخول المشرف 🛡️",
     forgot: "نسيت كلمة المرور؟ 🔑",
+    new_church: "تسجيل خدمة جديدة ⛪",
   };
+
 
   const switchTo = (m: typeof mode) => {
     setMode(m);
@@ -252,11 +292,71 @@ function AuthPage() {
                 <div>
                   <Label>العنوان بالكامل *</Label>
                   <Input required maxLength={200} placeholder="الشارع، المنطقة، رقم العقار" value={address} onChange={(e) => setAddress(e.target.value)} />
+                             </div>
+                <div>
+                  <Label>كود الخدمة أو الكنيسة ⛪ *</Label>
+                  <Input
+                    dir="ltr"
+                    required
+                    placeholder="مثال: RASHI-01 أو الكود المستلم من خادمك"
+                    value={churchCode}
+                    onChange={(e) => setChurchCode(e.target.value.toUpperCase())}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">اطلب كود الخدمة من أمين خدمتك لتنضم لكنيستك وفصلك مباشرة.</p>
+                </div>
+              </>
+            )}
+
                 </div>
               </>
             )}
 
             <div>
+                         {mode === "new_church" && (
+              <>
+                <div>
+                  <Label>اسم الكنيسة أو الخدمة ⛪ *</Label>
+                  <Input
+                    required
+                    placeholder="مثال: كنيسة مارجرجس - خدمة ابتدائي"
+                    value={newChurchName}
+                    onChange={(e) => setNewChurchName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label>كود الخدمة المقترح بالإنجليزية 🔑 *</Label>
+                  <Input
+                    dir="ltr"
+                    required
+                    placeholder="مثال: GEORGE-2026 (حروف وأرقام إنجليزية)"
+                    value={churchCode}
+                    onChange={(e) => setChurchCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))}
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">هذا الكود سيعطيه المشرف للخدام والمخدومين عند التسجيل.</p>
+                </div>
+                <div>
+                  <Label>اسم أمين الخدمة أو الكاهن المسؤول *</Label>
+                  <Input
+                    required
+                    placeholder="الاسم ثلاثي أو رباعي"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label>رقم الموبايل *</Label>
+                  <Input
+                    dir="ltr"
+                    required
+                    maxLength={11}
+                    placeholder="01012345678"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                  />
+                </div>
+              </>
+            )}
+
               <Label>البريد الإلكتروني *</Label>
               <Input type="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
@@ -279,7 +379,8 @@ function AuthPage() {
               disabled={busy}
               className="pop w-full rounded-2xl bg-primary py-3 text-lg font-extrabold text-primary-foreground disabled:opacity-60"
             >
-              {busy ? "..." : { in: "دخول", admin: "دخول كمشرف", up: "إرسال طلب التسجيل", forgot: "أرسل رابط التغيير" }[mode]}
+                          {busy ? "..." : { in: "دخول", admin: "دخول كمشرف", up: "إرسال طلب التسجيل", forgot: "أرسل رابط التغيير", new_church: "إنشاء الخدمة وتفعيل الحساب" }[mode]}
+
             </button>
           </form>
         )}
@@ -290,6 +391,24 @@ function AuthPage() {
         >
           {mode === "in" ? "ليس لديك حساب؟ سجّل الآن" : mode === "up" ? "لديك حساب؟ ادخل" : "رجوع لتسجيل الدخول"}
         </button>
+              {mode !== "new_church" ? (
+          <button
+            type="button"
+            onClick={() => switchTo("new_church")}
+            className="mt-3 block w-full text-center text-xs font-bold text-amber-600 hover:underline"
+          >
+            ✨ هل أنت كاهن أو أمين خدمة؟ اضغط هنا لإنشاء خدمة جديدة
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => switchTo("in")}
+            className="mt-3 block w-full text-center text-xs font-bold text-primary hover:underline"
+          >
+            ← رجوع لشاشة تسجيل الدخول
+          </button>
+        )}
+
       </div>
     </main>
   );
