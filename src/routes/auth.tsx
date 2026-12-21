@@ -71,23 +71,15 @@ function AuthPage() {
                               data: servant
               ? {
                   full_name: name.trim(),
+                 class_name: cls.trim(),
                   phone: phone.trim(),
                   address: address.trim(),
                   birth_date: birth,
                   account_type: "servant",
+                 account_type: "member",
                   church_code: churchCode.trim().toUpperCase(),
                 }
-              : {
-                  full_name: name.trim(),
-                  class_name: cls.trim(),
-                  academic_year: year,
-                  birth_date: birth,
-                  phone: phone.trim(),
-                  address: address.trim(),
-                  account_type: "member",
-                  church_code: churchCode.trim().toUpperCase(),
-                },
-
+        
           },
         });
 
