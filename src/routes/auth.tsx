@@ -74,12 +74,25 @@ function AuthPage() {
           if (!year) throw new Error("يرجى اختيار المرحلة الدراسية");
         }
 
+                const { data: churchName, error: codeErr } = await supabase.rpc("check_church_code", { _code: normalizedChurchCode });
+        if (codeErr) throw codeErr;
+        if (!churchName) throw new Error("كود الخدمة غير صحيح، اطلبه من أمين خدمتك");
+
         const { data, error } = await supabase.auth.signUp({
           email: normalizedEmail,
           password,
           options: {
             emailRedirectTo: window.location.origin,
-           
+            data: {
+              full_name: name.trim(),
+              phone: phone.trim(),
+              birth_date: birth,
+              address: address.trim(),
+              account_type: servant ? "servant" : "member",
+              academic_year: servant ? undefined : year,
+              class_name: servant ? undefined : cls.trim(),
+              church_code: normalizedChurchCode,
+            },
           },
         });
 
@@ -95,7 +108,12 @@ function AuthPage() {
         if (!normalizedChurchCode) {
           throw new Error("كود الخدمة بالإنجليزية إجباري (مثال: ST-GEORGE)");
         }
-        if (!phone.trim()) throw new Error("رقم الموبايل إجباري");
+                if (!/^01[0125][0-9]{8}$/.test(phone.trim())) {
+          throw new Error("رقم الموبايل غير صحيح (يجب أن يبدأ بـ 01 ويتكون من 11 رقماً)");
+        }
+        if (normalizedChurchCode.length < 3) throw new Error("كود الخدمة لازم يكون 3 حروف أو أرقام على الأقل");
+        const { data: usedBy } = await supabase.rpc("check_church_code", { _code: normalizedChurchCode });
+        if (usedBy) throw new Error("كود الخدمة ده مستخدم، اختار كود تاني");
 
         const { data, error } = await supabase.auth.signUp({
           email: normalizedEmail,
@@ -105,7 +123,7 @@ function AuthPage() {
             data: {
               full_name: name.trim(),
               phone: phone.trim(),
-              account_type: "admin",
+              new_church_name: newChurchName.trim(),
               church_code: normalizedChurchCode,
             },
           },
@@ -113,9 +131,14 @@ function AuthPage() {
         if (error) throw error;
 
         if (!data.session) {
-          toast.info("تم إنشاء الحساب. يرجى تأكيد البريد الإلكتروني ثم تسجيل الدخول لإتمام إنشاء الخدمة.");
+          toast.success(`تم إنشاء الخدمة ✅ كود الانضمام: ${normalizedChurchCode}. أكّد بريدك الإلكتروني وبعدين ادخل من «🛡️ مشرف».`);
           setSent("signup");
           return;
+        }
+
+        toast.success(`تم إنشاء الخدمة بنجاح ✅ كود الانضمام: ${normalizedChurchCode}`);
+        navigate({ to: "/admin" });
+        return;
         }
 
         const { error: churchErr } = await supabase.rpc("create_new_church", {
