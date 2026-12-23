@@ -835,7 +835,7 @@ export function ReadingPlanner() {
   const bk = ALL_BOOKS.find((b) => b[0] === book);
   const save = async () => {
     const { data: { user } } = await supabase.auth.getUser();
-    const { error } = await supabase.from("daily_readings").upsert({ reading_date: date, book_nr: book, book_name: bk[1], chapter, points, created_by: user.id }, { onConflict: "reading_date" });
+        const { error } = await supabase.from("daily_readings").upsert({ reading_date: date, book_nr: book, book_name: bk[1], chapter, points, created_by: user.id }, { onConflict: "church_id,reading_date" });
     if (error) return toast.error(error.message);
     toast.success("تم حفظ قراءة اليوم");
     localStorage.setItem("reading-planner-last", JSON.stringify({ book, chapter, points }));
