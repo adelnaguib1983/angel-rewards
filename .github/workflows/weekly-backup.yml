@@ -1,0 +1,44 @@
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: "0 6 * * 6"   # كل سبت 8 الصبح بتوقيت القاهرة
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Export data
+        run: node scripts/weekly-backup.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.BACKUP_SUPABASE_KEY }}
+          BACKUP_EMAIL: ${{ secrets.BACKUP_LOGIN_EMAIL }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_LOGIN_PASSWORD }}
+
+      - name: Zip
+        run: cd backup && zip -qr ../abtal-backup-${{ env.BACKUP_DATE }}.zip .
+
+      - name: Send email
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_APP_PASSWORD }}
+          subject: "📦 نسخة أبطال الملاك الأسبوعية ${{ env.BACKUP_DATE }}"
+          to: ${{ secrets.MAIL_TO }}
+          from: Abtal Backup <${{ secrets.MAIL_USERNAME }}>
+          html_body: file://backup/summary.html
+          attachments: abtal-backup-${{ env.BACKUP_DATE }}.zip
