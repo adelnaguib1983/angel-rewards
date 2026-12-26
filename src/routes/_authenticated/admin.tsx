@@ -15,6 +15,8 @@ import { showSystemNotification } from "@/lib/pushNotify";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { AcademicStagesManager, WheelQuestionsManager } from "@/components/AdminStagesAndWheel";
 import { PersonPic } from "@/components/PersonPic";
+import { BackupButton } from "@/components/BackupButton";
+
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
