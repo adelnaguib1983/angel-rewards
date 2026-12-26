@@ -134,7 +134,10 @@ function AuthPage() {
           toast.success(`تم إنشاء الخدمة ✅ كود الانضمام: ${normalizedChurchCode}. أكّد بريدك الإلكتروني وبعدين ادخل من «🛡️ مشرف».`);
           setSent("signup");
           return;
-        
+                }
+        toast.success(`تم إنشاء الخدمة بنجاح ✅ كود الانضمام: ${normalizedChurchCode}`);
+        navigate({ to: "/admin" });
+
       } else if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
           redirectTo: `${window.location.origin}/reset-password`,
