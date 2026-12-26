@@ -134,22 +134,7 @@ function AuthPage() {
           toast.success(`تم إنشاء الخدمة ✅ كود الانضمام: ${normalizedChurchCode}. أكّد بريدك الإلكتروني وبعدين ادخل من «🛡️ مشرف».`);
           setSent("signup");
           return;
-        }
-
-        toast.success(`تم إنشاء الخدمة بنجاح ✅ كود الانضمام: ${normalizedChurchCode}`);
-        navigate({ to: "/admin" });
-        return;
-        }
-
-        const { error: churchErr } = await supabase.rpc("create_new_church", {
-          _church_name: newChurchName.trim(),
-          _church_code: normalizedChurchCode,
-        });
-        if (churchErr) throw churchErr;
-
-        toast.success("تم إنشاء الخدمة بنجاح وتعيينك مشرفاً!");
-        navigate({ to: "/admin" });
-        return;
+        
       } else if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
           redirectTo: `${window.location.origin}/reset-password`,
