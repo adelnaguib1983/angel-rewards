@@ -119,7 +119,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
-
+const THEME_BOOT = `(function(){try{var m=localStorage.getItem("abtal-theme-mode")||"night";var a=localStorage.getItem("abtal-theme-accent")||"gold";if(m==="auto"){var h=new Date().getHours();m=h>=6&&h<18?"day":"night";}var r=document.documentElement;r.dataset.mode=m;r.dataset.accent=a;r.style.colorScheme=m==="day"?"light":"dark";}catch(e){}})();`;
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
