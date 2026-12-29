@@ -20,6 +20,7 @@ export function openAnnouncement(id: string) {
 export function NotificationsBell({ onOpen, onQuiz, onGo }: { onOpen?: (id: string) => void; onQuiz?: () => void; onGo?: (n: any) => boolean }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+    const [freshIds, setFreshIds] = useState<string[]>([]);
   const [detail, setDetail] = useState(null);
 
   // جلب التنبيهات مع فحص دوري
@@ -51,6 +52,7 @@ useEffect(() => {
       .channel("member_notifications_realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "member_notifications" }, () => {
         qc.invalidateQueries({ queryKey: ["myNotifs"] });
+                qc.invalidateQueries({ queryKey: ["member-tab-badges"] });
       })
       .subscribe();
     return () => {
@@ -80,16 +82,30 @@ useEffect(() => {
   setDetail(n); // فتح المودال التفاعلي فوراً
 }
 
-  async function markAllRead() {
+   async function markAllRead() {
+    // تصفير الرقم في نفس اللحظة من غير ما نستنى السيرفر
+    qc.setQueryData(["myNotifs"], (old) => (old ?? []).map((n) => ({ ...n, read: true })));
     await supabase.from("member_notifications").update({ read: true }).eq("read", false);
     qc.invalidateQueries({ queryKey: ["myNotifs"] });
+  }
+
+  // فتح الجرس: الرقم يتصفّر، والجديد يفضل ملوّن لحد ما تقفل الجرس
+  function onBellOpenChange(isOpen) {
+    setOpen(isOpen);
+    if (isOpen) {
+      const ids = (data ?? []).filter((n) => !n.read).map((n) => n.id);
+      setFreshIds(ids);
+      if (ids.length) markAllRead();
+    } else {
+      setFreshIds([]);
+    }
   }
 
   const icon = { quiz: "🧠", suggestion: "💡", absence: "🚫", announcement: "📣", service_month: "🗓️", message: "✉️", prep: "📘", quiz_review: "📝", birthday: "🎂", servant_reminder: "⏰" };
 
   return (
     <>
-      <Popover open={open} onOpenChange={setOpen}>
+            <Popover open={open} onOpenChange={onBellOpenChange}>
         <PopoverTrigger aria-label="التنبيهات" className="relative rounded-xl border-2 border-border px-3 py-2 text-lg leading-none hover:bg-muted transition-colors">
           🔔
           {/* الشارة الرقمية (Badge) للعداد غير المقروء */}
@@ -115,7 +131,7 @@ useEffect(() => {
                 key={n.id}
                 onClick={() => click(n)}
                 className={`w-full rounded-xl p-2 text-right text-sm hover:bg-muted transition-colors ${
-                  n.read ? "text-muted-foreground" : "bg-muted/60 font-bold text-foreground border-r-4 border-primary"
+                                   n.read && !freshIds.includes(n.id) ? "text-muted-foreground" : "bg-muted/60 font-bold text-foreground border-r-4 border-primary"
                 }`}
               >
                 <span className="ml-1" aria-hidden="true">{icon[n.kind] ?? "🔔"}</span>
