@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOut } from "@/lib/app";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type Stage = "member" | "servant" | "admin";
 const STAGE: Record<Stage, { label: string; cls: string; badge: string }> = {
@@ -22,22 +23,23 @@ export function AppHeader({ name, avatar, photo, isAdmin, stage = "member", chil
           <span className="font-display text-2xl font-extrabold">أبطال <span className="text-primary">الإيمان</span></span>
           <span className={`float-in rounded-full px-2.5 py-0.5 text-xs font-bold ${s.badge}`}>{s.label}</span>
         </div>
-        <div className="flex items-center gap-2">
+        {/* المجموعة دي مابتلفش لسطر جديد: كل زرار shrink-0، والاسم بس هو اللي بيتقصّ */}
+        <div className="flex min-w-0 flex-nowrap items-center gap-1.5 sm:gap-2">
           {children}
-        {(isAdmin || stage === "servant") && (
-  <nav className="flex gap-1 text-xs font-bold">
-    {stage !== "member" && <Link to="/home" className="rounded-xl bg-primary px-2 py-1.5 text-primary-foreground">المخدومين 👁️</Link>}
-    {stage !== "servant" && <Link to="/servant" className="rounded-xl bg-sky px-2 py-1.5 text-primary-foreground">الخدام</Link>}
-    {isAdmin && stage !== "admin" && <Link to="/admin" className="rounded-xl bg-secondary px-2 py-1.5 text-secondary-foreground">المشرف</Link>}
-  </nav>
-)}
-
-                    <span className="inline-flex max-w-[10rem] items-center gap-1 text-sm text-muted-foreground">
-            {photo ? <img src={photo} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" /> : avatar} <span className="truncate">{name}</span>
+          {(isAdmin || stage === "servant") && (
+            <nav className="flex shrink-0 gap-1 text-xs font-bold">
+              {stage !== "member" && <Link to="/home" className="whitespace-nowrap rounded-xl bg-primary px-2 py-1.5 text-primary-foreground">المخدومين 👁️</Link>}
+              {stage !== "servant" && <Link to="/servant" className="whitespace-nowrap rounded-xl bg-sky px-2 py-1.5 text-primary-foreground">الخدام</Link>}
+              {isAdmin && stage !== "admin" && <Link to="/admin" className="whitespace-nowrap rounded-xl bg-secondary px-2 py-1.5 text-secondary-foreground">المشرف</Link>}
+            </nav>
+          )}
+          <span className="inline-flex min-w-0 max-w-[4.5rem] items-center gap-1 text-sm text-muted-foreground sm:max-w-[10rem]">
+            {photo ? <img src={photo} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" /> : <span className="shrink-0">{avatar}</span>} <span className="truncate">{name}</span>
           </span>
+          <ThemeToggle />
           <button
             onClick={async () => { await signOut(qc); navigate({ to: "/auth", replace: true }); }}
-            className="rounded-xl border-2 border-border px-3 py-2 text-sm font-bold hover:bg-muted"
+            className="shrink-0 whitespace-nowrap rounded-xl border-2 border-border px-2.5 py-1.5 text-xs font-bold hover:bg-muted sm:px-3 sm:py-2 sm:text-sm"
           >خروج</button>
         </div>
       </header>
