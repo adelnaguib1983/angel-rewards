@@ -144,3 +144,52 @@
 @keyframes confetti-burst { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
 .confetti { position: absolute; width: 10px; height: 14px; border-radius: 3px; animation: confetti-burst 1.2s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) { .points-fly, .confetti { animation: none; display: none; } }
+
+
+/* ============= ألوان النهار والليل واللون المميز (الجزء 15) ============= */
+/* الليل = الألوان الأصلية في :root. النهار بيغيّرها لألوان فاتحة. */
+html[data-mode="day"] {
+  --background: oklch(0.98 0.012 90);
+  --foreground: oklch(0.24 0.05 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.05 250);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.05 250);
+  --primary: oklch(0.72 0.16 70);
+  --primary-foreground: oklch(0.18 0.05 250);
+  --secondary: oklch(0.64 0.2 30);
+  --secondary-foreground: oklch(0.99 0 0);
+  --muted: oklch(0.94 0.02 250);
+  --muted-foreground: oklch(0.47 0.04 250);
+  --accent: oklch(0.7 0.17 145);
+  --accent-foreground: oklch(0.18 0.05 250);
+  --border: oklch(0.87 0.03 250);
+  --input: oklch(0.87 0.03 250);
+  --ring: oklch(0.72 0.16 70);
+  --sky: oklch(0.68 0.14 235);
+  --chart-1: oklch(0.72 0.16 70);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.24 0.05 250);
+  --sidebar-primary: oklch(0.72 0.16 70);
+  --sidebar-primary-foreground: oklch(0.18 0.05 250);
+  --sidebar-accent: oklch(0.94 0.02 250);
+  --sidebar-accent-foreground: oklch(0.24 0.05 250);
+  --sidebar-border: oklch(0.87 0.03 250);
+  --sidebar-ring: oklch(0.72 0.16 70);
+  --shadow-pop: 0 6px 0 0 oklch(0.86 0.03 250);
+}
+html[data-mode="day"] body {
+  background-image: radial-gradient(circle at 20% 0%, oklch(0.93 0.06 90 / 0.9), transparent 50%), radial-gradient(circle at 90% 30%, oklch(0.9 0.06 30 / 0.35), transparent 40%);
+}
+
+/* اللون المميز بالليل */
+html[data-accent="sky"]    { --primary: oklch(0.78 0.13 225); --ring: oklch(0.78 0.13 225); --chart-1: oklch(0.78 0.13 225); --sidebar-primary: oklch(0.78 0.13 225); --sidebar-ring: oklch(0.78 0.13 225); }
+html[data-accent="green"]  { --primary: oklch(0.8 0.18 150);  --ring: oklch(0.8 0.18 150);  --chart-1: oklch(0.8 0.18 150);  --sidebar-primary: oklch(0.8 0.18 150);  --sidebar-ring: oklch(0.8 0.18 150); }
+html[data-accent="pink"]   { --primary: oklch(0.78 0.16 350); --ring: oklch(0.78 0.16 350); --chart-1: oklch(0.78 0.16 350); --sidebar-primary: oklch(0.78 0.16 350); --sidebar-ring: oklch(0.78 0.16 350); }
+html[data-accent="purple"] { --primary: oklch(0.76 0.15 295); --ring: oklch(0.76 0.15 295); --chart-1: oklch(0.76 0.15 295); --sidebar-primary: oklch(0.76 0.15 295); --sidebar-ring: oklch(0.76 0.15 295); }
+
+/* اللون المميز بالنهار (أغمق شوية علشان يبان على الأبيض) */
+html[data-mode="day"][data-accent="sky"]    { --primary: oklch(0.68 0.14 235); --ring: oklch(0.68 0.14 235); --chart-1: oklch(0.68 0.14 235); --sidebar-primary: oklch(0.68 0.14 235); --sidebar-ring: oklch(0.68 0.14 235); }
+html[data-mode="day"][data-accent="green"]  { --primary: oklch(0.7 0.16 150);  --ring: oklch(0.7 0.16 150);  --chart-1: oklch(0.7 0.16 150);  --sidebar-primary: oklch(0.7 0.16 150);  --sidebar-ring: oklch(0.7 0.16 150); }
+html[data-mode="day"][data-accent="pink"]   { --primary: oklch(0.7 0.17 350);  --ring: oklch(0.7 0.17 350);  --chart-1: oklch(0.7 0.17 350);  --sidebar-primary: oklch(0.7 0.17 350);  --sidebar-ring: oklch(0.7 0.17 350); }
+html[data-mode="day"][data-accent="purple"] { --primary: oklch(0.66 0.16 295); --ring: oklch(0.66 0.16 295); --chart-1: oklch(0.66 0.16 295); --sidebar-primary: oklch(0.66 0.16 295); --sidebar-ring: oklch(0.66 0.16 295); }
