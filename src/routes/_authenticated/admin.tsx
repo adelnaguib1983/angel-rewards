@@ -124,8 +124,7 @@ useEffect(() => {
   });
 
   const { data: recentActivitiesCount } = useQuery({
-    queryKey: ["tab-badge-activities"],
-    enabled: !!me?.isAdmin,
+queryKey: ["tab-badge-activities", seenMap["activities"]],    enabled: !!me?.isAdmin,
     queryFn: async () => {
       const since = seenMap["activities"] ?? new Date(Date.now() - 7 * 86400000).toISOString();
       return (await supabase.from("activity_logs").select("id", { count: "exact", head: true }).gt("created_at", since)).count ?? 0;
@@ -133,8 +132,7 @@ useEffect(() => {
   });
 
   const { data: recentAnnouncementsCount } = useQuery({
-    queryKey: ["tab-badge-announcements"],
-    enabled: !!me?.isAdmin,
+queryKey: ["tab-badge-announcements", seenMap["announcements"]],    enabled: !!me?.isAdmin,
     queryFn: async () => {
       const since = seenMap["announcements"] ?? new Date(Date.now() - 7 * 86400000).toISOString();
       return (await supabase.from("announcements").select("id", { count: "exact", head: true }).gt("created_at", since)).count ?? 0;
@@ -142,8 +140,7 @@ useEffect(() => {
   });
 
   const { data: recentAuditCount } = useQuery({
-    queryKey: ["tab-badge-audit"],
-    enabled: !!me?.isAdmin && !!perms?.owner,
+queryKey: ["tab-badge-audit", seenMap["audit"]],    enabled: !!me?.isAdmin && !!perms?.owner,
     queryFn: async () => {
       const since = seenMap["audit"] ?? new Date(Date.now() - 7 * 86400000).toISOString();
       return (await supabase.from("contact_access_log").select("id", { count: "exact", head: true }).gt("created_at", since)).count ?? 0;
@@ -151,7 +148,7 @@ useEffect(() => {
   });
 
   const { data: approvedMembersCount } = useQuery({
-    queryKey: ["tab-badge-members"],
+   queryKey: ["tab-badge-members", seenMap["members"]],
     enabled: !!me?.isAdmin,
     queryFn: async () => {
       const since = seenMap["members"] ?? new Date(0).toISOString();
