@@ -132,7 +132,7 @@ function Home() {
   return (
     <div className="stage-member pb-16">
       <AppHeader stage="member" isAdmin={me.isAdmin} name={p?.full_name} avatar={p?.avatar} photo={p?.photo_url}>
-               <NotificationsBell onOpen={openAnnouncement} onQuiz={openQuiz} onGo={(n) => { const t = { message: "messages", birthday: "bday" }[n.kind]; if (!t) return false; setModalTab(t); return true; }} />
+                            <NotificationsBell onOpen={openAnnouncement} onQuiz={openQuiz} onGo={(n) => { const t = { message: "messages", birthday: "bday" }[n.kind]; if (!t) return false; openTab(t); return true; }} />
       </AppHeader>
 
       <main className="mx-auto max-w-6xl space-y-4 px-2.5 sm:px-4" dir="rtl">
@@ -192,7 +192,7 @@ function Home() {
                 <button
                   key={k}
                   type="button"
-                  onClick={() => (k === "quiz" ? openQuiz() : setModalTab(k))}
+                                    onClick={() => (k === "quiz" ? openQuiz() : openTab(k))}
                   aria-current={modalTab === k ? "page" : undefined}
                   className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-[10.5px] font-extrabold leading-tight transition sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2 sm:text-xs ${
                     modalTab === k
@@ -204,9 +204,9 @@ function Home() {
                     {icon}
                   </span>
                                    <span className="w-full whitespace-normal break-words text-center leading-tight sm:w-auto">{label}</span>
-                  {k === "quiz" && !!quizAlerts && (
+                                   {!!tabBadges[k] && (
                     <span className="absolute -left-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] text-destructive-foreground">
-                      {quizAlerts}
+                      {tabBadges[k] > 99 ? "+99" : tabBadges[k]}
                     </span>
                   )}
                 </button>
