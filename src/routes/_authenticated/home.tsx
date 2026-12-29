@@ -73,23 +73,48 @@ function Home() {
   const [fill, setFill] = useState(false);
   const [quickActivity, setQuickActivity] = useState<string | null>(null);
 
-  const { data: quizAlerts } = useQuery({
-    queryKey: ["quiz-alert-count"],
+  // عدادات التبويبات: كل تبويب له إشعاراته، والرقم مايختفيش غير لما تفتح التبويب نفسه
+  const TAB_KINDS: Record<string, string[]> = {
+    quiz: ["quiz", "quiz_review"],
+    messages: ["message"],
+    bday: ["birthday"],
+  };
+  const [tabSeen, setTabSeen] = useState<Record<string, string[]>>(() => {
+    try { return JSON.parse(localStorage.getItem("member_tabs_seen") || "{}"); } catch { return {}; }
+  });
+  const { data: tabNotifs } = useQuery({
+    queryKey: ["member-tab-badges"],
     enabled: !!me,
+    refetchInterval: 60000,
     queryFn: async () =>
       (
         await supabase
           .from("member_notifications")
-          .select("id", { count: "exact", head: true })
-          .eq("kind", "quiz")
-          .eq("read", false)
-      ).count ?? 0,
+          .select("id,kind")
+          .in("kind", Object.values(TAB_KINDS).flat())
+          .gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString())
+          .limit(200)
+      ).data ?? [],
+  });
+  const tabBadges: Record<string, number> = {};
+  Object.entries(TAB_KINDS).forEach(([tab, kinds]) => {
+    const seen = new Set(tabSeen[tab] ?? []);
+    tabBadges[tab] = (tabNotifs ?? []).filter((n) => kinds.includes(n.kind) && !seen.has(n.id)).length;
   });
 
+  // فتح أي تبويب: يتعلّم إن إشعاراته اتشافت فالرقم يختفي
+  const openTab = (k: TabKey) => {
+    setModalTab(k);
+    const kinds = TAB_KINDS[k];
+    if (!kinds || !tabNotifs) return;
+    const next = { ...tabSeen, [k]: tabNotifs.filter((n) => kinds.includes(n.kind)).map((n) => n.id) };
+    setTabSeen(next);
+    try { localStorage.setItem("member_tabs_seen", JSON.stringify(next)); } catch {}
+  };
+
   const openQuiz = async () => {
-    setModalTab("quiz");
+    openTab("quiz");
     await supabase.from("member_notifications").update({ read: true }).eq("kind", "quiz").eq("read", false);
-    qc.invalidateQueries({ queryKey: ["quiz-alert-count"] });
     qc.invalidateQueries({ queryKey: ["myNotifs"] });
   };
 
