@@ -1,6 +1,7 @@
 import { QueryClient, onlineManager } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { installNetGuard, keepOldDataOnNetFail } from "./lib/net-guard";
 
 export const getRouter = () => {
   const queryClient = new QueryClient({
@@ -13,12 +14,15 @@ export const getRouter = () => {
         networkMode: "online",
         refetchOnWindowFocus: false,
         retry: false,
+        // لو الطلب فشل بسبب النت: البيانات المحفوظة ما تتمسحش (الجزء 16)
+        structuralSharing: keepOldDataOnNetFail,
       },
       mutations: { networkMode: "always" },
     },
   });
 
   if (typeof window !== "undefined") {
+    installNetGuard();
     onlineManager.setOnline(navigator.onLine);
     // مسح الكاش القديم من localStorage (اتنقل لـ IndexedDB)
     try { localStorage.removeItem("REACT_QUERY_OFFLINE_CACHE"); } catch {}
