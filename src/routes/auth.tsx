@@ -194,7 +194,56 @@ function AuthPage() {
     setMode(m);
     setSent("");
   };
-
+  // الدخول بالبصمة (الجزء 16): لو التطبيق مقفول بالبصمة نعرض زرار البصمة بدل الإيميل والباسورد
+  if (bio) {
+    const unlockWithBio = async () => {
+      setBusy(true);
+      try {
+        const ok = await verifyBio();
+        if (!ok) throw new Error();
+        const { data } = await supabase.auth.getSession();
+        if (!data.session && navigator.onLine) {
+          forgetBio();
+          setBio(null);
+          toast.error("انتهت الجلسة — ادخل بالإيميل والباسورد مرة واحدة وفعّل البصمة تاني");
+          return;
+        }
+        const path = lockedPath();
+        unlockApp();
+        navigate({ to: path, replace: true });
+      } catch {
+        toast.error("البصمة ماتطابقتش، جرّب تاني");
+      } finally {
+        setBusy(false);
+      }
+    };
+    const switchAccount = async () => {
+      forgetBio();
+      await signOut(qc);
+      setBio(null);
+    };
+    return (
+      <main className="stage-member flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="pop float-in w-full max-w-md overflow-hidden rounded-3xl border-2 border-border bg-card p-7 text-center">
+          <div className="stage-bar -mx-7 -mt-7 mb-5 h-2" />
+          <div className="text-6xl">🔐</div>
+          <h1 className="mt-3 text-2xl font-extrabold">أهلاً يا {bio.name?.split(" ")[0] || "بطل"} 👋</h1>
+          <p className="mt-2 text-sm text-muted-foreground">افتح التطبيق ببصمتك</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={unlockWithBio}
+            className="pop mt-6 w-full rounded-2xl bg-primary py-4 text-lg font-extrabold text-primary-foreground disabled:opacity-60"
+          >
+            {busy ? "..." : "👆 الدخول بالبصمة"}
+          </button>
+          <button type="button" onClick={switchAccount} className="mt-4 text-sm font-bold text-muted-foreground underline">
+            الدخول بحساب تاني (إيميل وباسورد)
+          </button>
+        </div>
+      </main>
+    );
+  }
   return (
     <main
       className={`${
