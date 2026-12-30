@@ -16,7 +16,8 @@ import { ImageLightbox } from "@/components/ImageLightbox";
 import { AcademicStagesManager, WheelQuestionsManager } from "@/components/AdminStagesAndWheel";
 import { PersonPic } from "@/components/PersonPic";
 import { BackupButton } from "@/components/BackupButton";
-
+import { OccasionCard } from "@/components/ChurchOccasions";
+import { BioSetupCard } from "@/components/BioSetupCard";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
