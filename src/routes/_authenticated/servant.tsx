@@ -36,6 +36,8 @@ import { PrepMonths } from "@/components/PrepMonths";
 import { ServantGiftShop } from "@/components/ServantGiftShop";
 import { PersonPic } from "@/components/PersonPic";
 import { StageAbsenceAlerts } from "@/components/AbsenceAlertButtons";
+import { OccasionCard } from "@/components/ChurchOccasions";
+import { BioSetupCard } from "@/components/BioSetupCard";
 import {
   savePendingAttendanceLocally,
   getPendingAttendanceList,
