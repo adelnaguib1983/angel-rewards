@@ -138,42 +138,47 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  // 1. حالة الاتصال: نتأكد فعلاً من السيرفر بدل الاعتماد على navigator.onLine فقط
+    // 1. حالة الاتصال: بنسأل السيرفر فعلاً كل 15 ثانية (الموبايل ممكن يقول إنه متصل والنت فاصل أو ضعيف)
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
     let stopped = false;
+    const apply = (v: boolean) => {
+      if (stopped) return;
+      setIsOnline(v);
+      onlineManager.setOnline(v); // بدون نت: React Query يعرض البيانات المحفوظة ومايحاولش يجيب من السيرفر
+    };
     const check = async () => {
-      if (navigator.onLine) {
-        if (!stopped) setIsOnline(true);
-        return;
-      }
+      if (!navigator.onLine) return apply(false);
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 5000);
       try {
         await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/auth/v1/health?t=${Date.now()}`, {
           cache: "no-store",
           mode: "no-cors",
+          signal: ctrl.signal,
         });
-        if (!stopped) setIsOnline(true);
+        apply(true);
       } catch {
-        if (!stopped) setIsOnline(false);
+        apply(false);
+      } finally {
+        clearTimeout(t);
       }
     };
     check();
-    const on = () => setIsOnline(true);
-    const off = () => check();
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
+    const onFail = () => apply(false);
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
+    window.addEventListener("abtal-net-fail", onFail);
     const timer = setInterval(check, 15000);
     return () => {
       stopped = true;
       clearInterval(timer);
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
+      window.removeEventListener("online", check);
+      window.removeEventListener("offline", check);
+      window.removeEventListener("abtal-net-fail", onFail);
     };
   }, []);
-
-  // 1-ب. إبلاغ React Query بحالة النت: بدون نت يعرض البيانات المحفوظة ومايحاولش يجيب من السيرفر
-  useEffect(() => { onlineManager.setOnline(isOnline); }, [isOnline]);
 
   // 2. دالة التحقق من تسجيل الدخول (الأصلية) تظل كما هي
   useEffect(() => {
