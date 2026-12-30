@@ -1,6 +1,6 @@
 // @ts-nocheck -- strict index/optional checks relaxed for this screen; runtime guarded
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
