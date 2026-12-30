@@ -38,7 +38,7 @@ export function AppHeader({ name, avatar, photo, isAdmin, stage = "member", chil
           </span>
           <ThemeToggle />
           <button
-                        onClick={async () => { await signOut(qc); navigate({ to: "/auth", replace: true }); }}
+                                    onClick={async () => { if (bioInfo()) { lockApp(location.pathname); navigate({ to: "/auth", replace: true }); return; } await signOut(qc); navigate({ to: "/auth", replace: true }); }}
             className="shrink-0 whitespace-nowrap rounded-xl border-2 border-border px-2.5 py-1.5 text-xs font-bold hover:bg-muted sm:px-3 sm:py-2 sm:text-sm"
           >خروج</button>
         </div>
