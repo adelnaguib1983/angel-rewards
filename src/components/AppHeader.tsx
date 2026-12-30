@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOut } from "@/lib/app";
 import { ThemeToggle } from "@/components/ThemeToggle";
-
+import { bioInfo, lockApp } from "@/lib/biometric";
 type Stage = "member" | "servant" | "admin";
 const STAGE: Record<Stage, { label: string; cls: string; badge: string }> = {
   member: { label: "🦁 مرحلة المخدومين", cls: "stage-member", badge: "bg-primary text-primary-foreground" },
@@ -38,7 +38,7 @@ export function AppHeader({ name, avatar, photo, isAdmin, stage = "member", chil
           </span>
           <ThemeToggle />
           <button
-            onClick={async () => { await signOut(qc); navigate({ to: "/auth", replace: true }); }}
+                        onClick={async () => { await signOut(qc); navigate({ to: "/auth", replace: true }); }}
             className="shrink-0 whitespace-nowrap rounded-xl border-2 border-border px-2.5 py-1.5 text-xs font-bold hover:bg-muted sm:px-3 sm:py-2 sm:text-sm"
           >خروج</button>
         </div>
