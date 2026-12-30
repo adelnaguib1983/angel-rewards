@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ACADEMIC_YEARS } from "@/lib/app";
+import { ACADEMIC_YEARS, signOut } from "@/lib/app";
+import { useQueryClient } from "@tanstack/react-query";
+import { bioInfo, forgetBio, isBioLocked, lockedPath, unlockApp, verifyBio } from "@/lib/biometric";
 
 type AuthMode = "in" | "up" | "admin" | "forgot" | "new_church";
 
@@ -42,7 +44,9 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<"" | "signup" | "reset">("");
   const navigate = useNavigate();
-
+  const qc = useQueryClient();
+  const [bio, setBio] = useState<any>(null);
+  useEffect(() => { if (isBioLocked()) setBio(bioInfo()); }, []);
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedChurchCode = churchCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 
