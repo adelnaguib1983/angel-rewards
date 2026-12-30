@@ -228,6 +228,8 @@ queryKey: ["tab-badge-audit", seenMap["audit"]],    enabled: !!me?.isAdmin && !!
         <NotificationsBell onOpen={openAnnouncement} />
       </AppHeader>
       <main className="mx-auto max-w-5xl px-3">
+        <OccasionCard fullName={me.profile?.full_name} className="mb-4" />
+        <BioSetupCard className="mb-4" />
         {/* الشريط العلوي: رجوع للصفحة الرئيسية + العنوان + أعياد الميلاد */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
