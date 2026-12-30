@@ -1,5 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { isBioLocked } from "@/lib/biometric";
+import { OccasionFx } from "@/components/ChurchOccasions";
 
 function cachedUser() {
   try {
@@ -14,6 +16,8 @@ function cachedUser() {
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
+    // التطبيق مقفول بالبصمة (الجزء 16): يروح لصفحة الدخول يفتح ببصمته
+    if (isBioLocked()) throw redirect({ to: "/auth" });
     // بدون نت: ندخل فورًا بالحساب المحفوظ بدل ما نستنى تجديد الجلسة (كان بيعلّق لحد 30 ثانية)
     const offlineUser = cachedUser();
     if (typeof navigator !== "undefined" && !navigator.onLine && offlineUser) {
@@ -34,5 +38,11 @@ export const Route = createFileRoute("/_authenticated")({
     }
     return { user: session.user };
   },
-  component: () => <Outlet />,
+  // OccasionFx: زينة وألوان المناسبات الكنسية فوق صفحات المخدومين والخدام والمشرف (الجزء 16)
+  component: () => (
+    <>
+      <OccasionFx />
+      <Outlet />
+    </>
+  ),
 });
