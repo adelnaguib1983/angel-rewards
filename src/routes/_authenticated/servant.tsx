@@ -560,6 +560,10 @@ function ServantPage() {
               </div>
             </div>
             </div>
+
+            <OccasionCard fullName={p?.full_name} className="mt-3" />
+            <BioSetupCard className="mt-3" />
+
             {/* أيقونات مجموع نقاط الخادم */}
             <ServantPointsSummary userId={me.user.id} />
 
