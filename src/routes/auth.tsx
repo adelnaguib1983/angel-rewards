@@ -143,6 +143,10 @@ function AuthPage() {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throw error;
+        // البصمة (الجزء 16): لو دخل بحساب تاني نلغي البصمة القديمة، ونفك القفل
+        const savedBio = bioInfo();
+        if (savedBio && savedBio.email !== normalizedEmail) forgetBio();
+        unlockApp();
         setSent("reset");
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
