@@ -193,3 +193,51 @@ html[data-mode="day"][data-accent="sky"]    { --primary: oklch(0.68 0.14 235); -
 html[data-mode="day"][data-accent="green"]  { --primary: oklch(0.7 0.16 150);  --ring: oklch(0.7 0.16 150);  --chart-1: oklch(0.7 0.16 150);  --sidebar-primary: oklch(0.7 0.16 150);  --sidebar-ring: oklch(0.7 0.16 150); }
 html[data-mode="day"][data-accent="pink"]   { --primary: oklch(0.7 0.17 350);  --ring: oklch(0.7 0.17 350);  --chart-1: oklch(0.7 0.17 350);  --sidebar-primary: oklch(0.7 0.17 350);  --sidebar-ring: oklch(0.7 0.17 350); }
 html[data-mode="day"][data-accent="purple"] { --primary: oklch(0.66 0.16 295); --ring: oklch(0.66 0.16 295); --chart-1: oklch(0.66 0.16 295); --sidebar-primary: oklch(0.66 0.16 295); --sidebar-ring: oklch(0.66 0.16 295); }
+
+/* ============= المناسبات الكنسية (الجزء 16) ============= */
+/* احتفالات الميلاد 25 ديسمبر → 6 يناير: خلفية حمرا */
+html[data-occasion="christmas"] { --background: oklch(0.4 0.16 25); }
+html[data-occasion="christmas"] body {
+  background-color: oklch(0.4 0.16 25) !important;
+  background-image: radial-gradient(circle at 20% 0%, oklch(0.55 0.2 25 / 0.9), transparent 55%), radial-gradient(circle at 85% 40%, oklch(0.4 0.12 150 / 0.35), transparent 45%) !important;
+}
+/* أسبوع الآلام: الصفحات بتتشح بالسواد وصورة المسيح باهتة في الخلفية */
+html[data-occasion="passion"] {
+  --background: oklch(0.12 0 0); --foreground: oklch(0.94 0 0);
+  --card: oklch(0.17 0 0); --card-foreground: oklch(0.94 0 0);
+  --popover: oklch(0.17 0 0); --popover-foreground: oklch(0.94 0 0);
+  --muted: oklch(0.22 0 0); --muted-foreground: oklch(0.72 0 0);
+  --border: oklch(0.3 0 0); --input: oklch(0.3 0 0);
+  --shadow-pop: 0 6px 0 0 oklch(0.05 0 0);
+}
+html[data-occasion="passion"] body {
+  background-color: #050505 !important;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.92)), url("/passion.jpg") !important;
+  background-size: cover !important;
+  background-position: center top !important;
+  background-attachment: fixed !important;
+}
+
+/* الأشكال المتحركة (مابتمنعش اللمس على الزراير) */
+.occ-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.occ-item { position: absolute; top: 0; will-change: transform; animation: occ-fall 12s linear infinite both; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
+.occ-item.rise { animation-name: occ-rise; }
+@keyframes occ-fall { 0% { transform: translateY(-10vh) rotate(0); opacity: 0; } 8% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(108vh) rotate(var(--rot, 30deg)); opacity: 0; } }
+@keyframes occ-rise { 0% { transform: translateY(108vh); opacity: 0; } 8% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(-14vh); opacity: 0; } }
+
+/* سطر التهنئة اللي بينزل من فوق الشاشة كل دقيقة تقريبًا */
+.occ-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 45; padding: 0 8px; pointer-events: none; animation: occ-banner 50s ease-in-out infinite; }
+@keyframes occ-banner { 0% { transform: translateY(-130%); } 3%, 24% { transform: translateY(0); } 27%, 100% { transform: translateY(-130%); } }
+
+/* تهنئة عيد القيامة: طالعة من تحت لفوق */
+.occ-rise-text { position: fixed; top: 0; left: 0; right: 0; z-index: 45; text-align: center; pointer-events: none; animation: occ-up-text 40s linear infinite; }
+@keyframes occ-up-text { 0% { transform: translateY(105vh); opacity: 0; } 4% { opacity: 1; } 34% { opacity: 1; } 40%, 100% { transform: translateY(-40vh); opacity: 0; } }
+
+/* صورة المسيح بإكليل الشوك: نازلة من فوق لتحت */
+.occ-passion-img { position: fixed; top: 0; left: 50%; z-index: 45; width: min(70vw, 340px); margin-left: calc(min(70vw, 340px) / -2); border-radius: 20px; pointer-events: none; box-shadow: 0 10px 40px rgb(0 0 0 / 0.7); animation: occ-passion 45s linear infinite; }
+@keyframes occ-passion { 0% { transform: translateY(-105%); opacity: 0; } 5% { opacity: 0.8; } 36% { opacity: 0.8; } 42%, 100% { transform: translateY(110vh); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .occ-item, .occ-passion-img, .occ-rise-text { display: none; }
+  .occ-banner { animation: none; }
+}
