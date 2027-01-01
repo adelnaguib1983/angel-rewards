@@ -14,10 +14,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      academic_stages: {
+        Row: {
+          church_id: string | null
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          church_id?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          church_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academic_stages_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       activity_logs: {
         Row: {
           activity: string
           admin_note: string | null
+          church_id: string | null
           created_at: string
           id: string
           month: number
@@ -32,6 +66,7 @@ export type Database = {
         Insert: {
           activity: string
           admin_note?: string | null
+          church_id?: string | null
           created_at?: string
           id?: string
           month: number
@@ -45,6 +80,7 @@ export type Database = {
         Update: {
           activity?: string
           admin_note?: string | null
+          church_id?: string | null
           created_at?: string
           id?: string
           month?: number
@@ -58,15 +94,23 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "activity_logs_activity_fkey"
-            columns: ["activity"]
+            columns: ["church_id", "activity"]
             isOneToOne: false
             referencedRelation: "activity_settings"
-            referencedColumns: ["key"]
+            referencedColumns: ["church_id", "key"]
+          },
+          {
+            foreignKeyName: "activity_logs_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
           },
         ]
       }
       activity_settings: {
         Row: {
+          church_id: string
           emoji: string
           key: string
           label: string
@@ -75,6 +119,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          church_id?: string
           emoji: string
           key: string
           label: string
@@ -82,17 +127,27 @@ export type Database = {
           sort?: number
         }
         Update: {
+          church_id?: string
           emoji?: string
           key?: string
           label?: string
           points?: number
           sort?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "activity_settings_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       admin_permissions: {
         Row: {
           can_view_contacts: boolean
+          church_id: string | null
           is_owner: boolean
           updated_at: string
           user_id: string
@@ -100,21 +155,32 @@ export type Database = {
         ComputedFields: never
         Insert: {
           can_view_contacts?: boolean
+          church_id?: string | null
           is_owner?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
           can_view_contacts?: boolean
+          church_id?: string | null
           is_owner?: boolean
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "admin_permissions_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       announcement_signups: {
         Row: {
           announcement_id: string
+          church_id: string | null
           created_at: string
           id: string
           user_id: string
@@ -122,12 +188,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           announcement_id: string
+          church_id?: string | null
           created_at?: string
           id?: string
           user_id: string
         }
         Update: {
           announcement_id?: string
+          church_id?: string | null
           created_at?: string
           id?: string
           user_id?: string
@@ -140,11 +208,19 @@ export type Database = {
             referencedRelation: "announcements"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "announcement_signups_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
         ]
       }
       announcements: {
         Row: {
           body: string
+          church_id: string | null
           created_at: string
           created_by: string
           event_date: string | null
@@ -157,6 +233,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body: string
+          church_id?: string | null
           created_at?: string
           created_by: string
           event_date?: string | null
@@ -168,6 +245,7 @@ export type Database = {
         }
         Update: {
           body?: string
+          church_id?: string | null
           created_at?: string
           created_by?: string
           event_date?: string | null
@@ -177,10 +255,19 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "announcements_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       badges: {
         Row: {
+          church_id: string | null
           created_at: string
           description: string | null
           emoji: string
@@ -190,6 +277,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           created_at?: string
           description?: string | null
           emoji?: string
@@ -198,6 +286,7 @@ export type Database = {
           threshold?: number
         }
         Update: {
+          church_id?: string | null
           created_at?: string
           description?: string | null
           emoji?: string
@@ -205,11 +294,48 @@ export type Database = {
           name?: string
           threshold?: number
         }
+        Relationships: [
+          {
+            foreignKeyName: "badges_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      churches: {
+        Row: {
+          admin_id: string | null
+          code: string
+          created_at: string
+          id: string
+          is_main: boolean
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id?: string | null
+          code: string
+          created_at?: string
+          id?: string
+          is_main?: boolean
+          name: string
+        }
+        Update: {
+          admin_id?: string | null
+          code?: string
+          created_at?: string
+          id?: string
+          is_main?: boolean
+          name?: string
+        }
         Relationships: []
       }
       contact_access_log: {
         Row: {
           admin_id: string
+          church_id: string | null
           created_at: string
           id: string
           member_id: string
@@ -217,21 +343,32 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admin_id: string
+          church_id?: string | null
           created_at?: string
           id?: string
           member_id: string
         }
         Update: {
           admin_id?: string
+          church_id?: string | null
           created_at?: string
           id?: string
           member_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "contact_access_log_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       daily_attendance: {
         Row: {
           attendance_date: string
+          church_id: string | null
           created_at: string
           id: string
           notes: string | null
@@ -243,6 +380,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           attendance_date?: string
+          church_id?: string | null
           created_at?: string
           id?: string
           notes?: string | null
@@ -253,6 +391,7 @@ export type Database = {
         }
         Update: {
           attendance_date?: string
+          church_id?: string | null
           created_at?: string
           id?: string
           notes?: string | null
@@ -262,6 +401,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "daily_attendance_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "daily_attendance_person_id_fkey"
             columns: ["person_id"]
@@ -276,6 +422,7 @@ export type Database = {
           book_name: string
           book_nr: number
           chapter: number
+          church_id: string | null
           created_at: string
           created_by: string
           id: string
@@ -287,6 +434,7 @@ export type Database = {
           book_name: string
           book_nr: number
           chapter: number
+          church_id?: string | null
           created_at?: string
           created_by?: string
           id?: string
@@ -297,51 +445,130 @@ export type Database = {
           book_name?: string
           book_nr?: number
           chapter?: number
+          church_id?: string | null
           created_at?: string
           created_by?: string
           id?: string
           points?: number
           reading_date?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "daily_readings_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      direct_messages: {
+        Row: {
+          attachments: NonNullable<Json>
+          body: string
+          church_id: string | null
+          created_at: string
+          id: string
+          parent_id: string | null
+          read_at: string | null
+          recipient_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: NonNullable<Json>
+          body?: string
+          church_id?: string | null
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          read_at?: string | null
+          recipient_id: string
+          sender_id?: string
+        }
+        Update: {
+          attachments?: NonNullable<Json>
+          body?: string
+          church_id?: string | null
+          created_at?: string
+          id?: string
+          parent_id?: string | null
+          read_at?: string | null
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "direct_messages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       gifts: {
         Row: {
           active: boolean
+          audience: string
+          church_id: string | null
           cost: number
           created_at: string
           description: string | null
           emoji: string
           id: string
+          image_url: string | null
           name: string
           stock: number
         }
         ComputedFields: never
         Insert: {
           active?: boolean
+          audience?: string
+          church_id?: string | null
           cost?: number
           created_at?: string
           description?: string | null
           emoji?: string
           id?: string
+          image_url?: string | null
           name: string
           stock?: number
         }
         Update: {
           active?: boolean
+          audience?: string
+          church_id?: string | null
           cost?: number
           created_at?: string
           description?: string | null
           emoji?: string
           id?: string
+          image_url?: string | null
           name?: string
           stock?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "gifts_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       member_notifications: {
         Row: {
           announcement_id: string | null
+          church_id: string | null
           created_at: string
           id: string
           kind: string
@@ -354,6 +581,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           announcement_id?: string | null
+          church_id?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -365,6 +593,7 @@ export type Database = {
         }
         Update: {
           announcement_id?: string | null
+          church_id?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -383,6 +612,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "member_notifications_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "member_notifications_quiz_id_fkey"
             columns: ["quiz_id"]
             isOneToOne: false
@@ -391,9 +627,53 @@ export type Database = {
           },
         ]
       }
+      message_reactions: {
+        Row: {
+          church_id: string | null
+          created_at: string
+          emoji: string
+          id: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          church_id?: string | null
+          created_at?: string
+          emoji: string
+          id?: string
+          message_id: string
+          user_id?: string
+        }
+        Update: {
+          church_id?: string | null
+          created_at?: string
+          emoji?: string
+          id?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "direct_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           actor_id: string | null
+          church_id: string | null
           created_at: string
           id: string
           kind: string
@@ -404,6 +684,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actor_id?: string | null
+          church_id?: string | null
           created_at?: string
           id?: string
           kind: string
@@ -413,6 +694,7 @@ export type Database = {
         }
         Update: {
           actor_id?: string | null
+          church_id?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -420,12 +702,21 @@ export type Database = {
           read?: boolean
           ref_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "notifications_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       point_adjustments: {
         Row: {
           admin_id: string | null
           amount: number
+          church_id: string | null
           created_at: string
           id: string
           log_id: string | null
@@ -436,6 +727,7 @@ export type Database = {
         Insert: {
           admin_id?: string | null
           amount: number
+          church_id?: string | null
           created_at?: string
           id?: string
           log_id?: string | null
@@ -445,13 +737,105 @@ export type Database = {
         Update: {
           admin_id?: string | null
           amount?: number
+          church_id?: string | null
           created_at?: string
           id?: string
           log_id?: string | null
           reason?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "point_adjustments_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prep_comments: {
+        Row: {
+          body: string
+          church_id: string | null
+          created_at: string
+          id: string
+          prep_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          church_id?: string | null
+          created_at?: string
+          id?: string
+          prep_id: string
+          user_id?: string
+        }
+        Update: {
+          body?: string
+          church_id?: string | null
+          created_at?: string
+          id?: string
+          prep_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prep_comments_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prep_comments_prep_id_fkey"
+            columns: ["prep_id"]
+            isOneToOne: false
+            referencedRelation: "servant_preparations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prep_reactions: {
+        Row: {
+          church_id: string | null
+          created_at: string
+          emoji: string
+          prep_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          church_id?: string | null
+          created_at?: string
+          emoji: string
+          prep_id: string
+          user_id?: string
+        }
+        Update: {
+          church_id?: string | null
+          created_at?: string
+          emoji?: string
+          prep_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prep_reactions_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prep_reactions_prep_id_fkey"
+            columns: ["prep_id"]
+            isOneToOne: false
+            referencedRelation: "servant_preparations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -460,7 +844,9 @@ export type Database = {
           address: string | null
           avatar: string
           birth_date: string | null
+          church_id: string | null
           class_name: string | null
+          confession_father: string | null
           created_at: string
           full_name: string
           id: string
@@ -477,7 +863,9 @@ export type Database = {
           address?: string | null
           avatar?: string
           birth_date?: string | null
+          church_id?: string | null
           class_name?: string | null
+          confession_father?: string | null
           created_at?: string
           full_name?: string
           id: string
@@ -493,7 +881,9 @@ export type Database = {
           address?: string | null
           avatar?: string
           birth_date?: string | null
+          church_id?: string | null
           class_name?: string | null
+          confession_father?: string | null
           created_at?: string
           full_name?: string
           id?: string
@@ -503,11 +893,62 @@ export type Database = {
           staff_notes?: string | null
           status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          church_id: string | null
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          church_id?: string | null
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          church_id?: string | null
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       quiz_answers: {
         Row: {
           choice: number
+          church_id: string | null
           correct: boolean
           created_at: string
           id: string
@@ -518,6 +959,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           choice: number
+          church_id?: string | null
           correct: boolean
           created_at?: string
           id?: string
@@ -527,6 +969,7 @@ export type Database = {
         }
         Update: {
           choice?: number
+          church_id?: string | null
           correct?: boolean
           created_at?: string
           id?: string
@@ -534,10 +977,19 @@ export type Database = {
           quiz_id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "quiz_answers_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       quiz_attempts: {
         Row: {
+          church_id: string | null
           created_at: string
           id: string
           max_score: number
@@ -547,6 +999,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           created_at?: string
           id?: string
           max_score: number
@@ -555,6 +1008,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          church_id?: string | null
           created_at?: string
           id?: string
           max_score?: number
@@ -564,7 +1018,61 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "quiz_attempts_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "quiz_attempts_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_question_opens: {
+        Row: {
+          church_id: string | null
+          opened_at: string
+          question_id: string
+          quiz_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          church_id?: string | null
+          opened_at?: string
+          question_id: string
+          quiz_id: string
+          user_id: string
+        }
+        Update: {
+          church_id?: string | null
+          opened_at?: string
+          question_id?: string
+          quiz_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_question_opens_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_question_opens_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_question_opens_quiz_id_fkey"
             columns: ["quiz_id"]
             isOneToOne: false
             referencedRelation: "quizzes"
@@ -574,6 +1082,7 @@ export type Database = {
       }
       quiz_questions: {
         Row: {
+          church_id: string | null
           correct: number
           id: string
           image_url: string | null
@@ -582,9 +1091,11 @@ export type Database = {
           question: string
           quiz_id: string
           sort: number
+          time_seconds: number | null
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           correct: number
           id?: string
           image_url?: string | null
@@ -593,8 +1104,10 @@ export type Database = {
           question: string
           quiz_id: string
           sort?: number
+          time_seconds?: number | null
         }
         Update: {
+          church_id?: string | null
           correct?: number
           id?: string
           image_url?: string | null
@@ -603,8 +1116,16 @@ export type Database = {
           question?: string
           quiz_id?: string
           sort?: number
+          time_seconds?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "quiz_questions_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "quiz_questions_quiz_id_fkey"
             columns: ["quiz_id"]
@@ -616,6 +1137,8 @@ export type Database = {
       }
       quizzes: {
         Row: {
+          audience: string
+          church_id: string | null
           closes_at: string | null
           created_at: string
           created_by: string
@@ -630,6 +1153,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audience?: string
+          church_id?: string | null
           closes_at?: string | null
           created_at?: string
           created_by: string
@@ -643,6 +1168,8 @@ export type Database = {
           title: string
         }
         Update: {
+          audience?: string
+          church_id?: string | null
           closes_at?: string | null
           created_at?: string
           created_by?: string
@@ -655,10 +1182,19 @@ export type Database = {
           status?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "quizzes_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reading_completions: {
         Row: {
+          church_id: string | null
           created_at: string
           id: string
           reading_id: string
@@ -666,18 +1202,27 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           created_at?: string
           id?: string
           reading_id: string
           user_id: string
         }
         Update: {
+          church_id?: string | null
           created_at?: string
           id?: string
           reading_id?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reading_completions_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reading_completions_reading_id_fkey"
             columns: ["reading_id"]
@@ -690,6 +1235,7 @@ export type Database = {
       redemptions: {
         Row: {
           admin_note: string | null
+          church_id: string | null
           cost: number
           created_at: string
           gift_id: string
@@ -701,6 +1247,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admin_note?: string | null
+          church_id?: string | null
           cost: number
           created_at?: string
           gift_id: string
@@ -711,6 +1258,7 @@ export type Database = {
         }
         Update: {
           admin_note?: string | null
+          church_id?: string | null
           cost?: number
           created_at?: string
           gift_id?: string
@@ -720,6 +1268,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "redemptions_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "redemptions_gift_id_fkey"
             columns: ["gift_id"]
@@ -731,6 +1286,7 @@ export type Database = {
       }
       servant_attendance: {
         Row: {
+          church_id: string | null
           created_at: string
           id: string
           servant_id: string
@@ -738,21 +1294,32 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           created_at?: string
           id?: string
           servant_id?: string
           week_start?: string
         }
         Update: {
+          church_id?: string | null
           created_at?: string
           id?: string
           servant_id?: string
           week_start?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "servant_attendance_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       servant_mentees: {
         Row: {
+          church_id: string | null
           created_at: string | null
           id: string
           mentee_id: string
@@ -760,18 +1327,27 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           created_at?: string | null
           id?: string
           mentee_id: string
           servant_id: string
         }
         Update: {
+          church_id?: string | null
           created_at?: string | null
           id?: string
           mentee_id?: string
           servant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "servant_mentees_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "servant_mentees_mentee_id_fkey"
             columns: ["mentee_id"]
@@ -791,6 +1367,7 @@ export type Database = {
       servant_preparations: {
         Row: {
           audio_url: string | null
+          church_id: string | null
           created_at: string
           feedback: string | null
           feedback_audio_url: string | null
@@ -806,6 +1383,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           audio_url?: string | null
+          church_id?: string | null
           created_at?: string
           feedback?: string | null
           feedback_audio_url?: string | null
@@ -820,6 +1398,7 @@ export type Database = {
         }
         Update: {
           audio_url?: string | null
+          church_id?: string | null
           created_at?: string
           feedback?: string | null
           feedback_audio_url?: string | null
@@ -834,6 +1413,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "servant_preparations_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "servant_preparations_feedback_by_fkey"
             columns: ["feedback_by"]
             isOneToOne: false
@@ -845,6 +1431,7 @@ export type Database = {
       service_month_items: {
         Row: {
           assigned_servant_id: string | null
+          church_id: string | null
           created_at: string
           created_by: string | null
           id: string
@@ -856,6 +1443,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           assigned_servant_id?: string | null
+          church_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -866,6 +1454,7 @@ export type Database = {
         }
         Update: {
           assigned_servant_id?: string | null
+          church_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -880,6 +1469,13 @@ export type Database = {
             columns: ["assigned_servant_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_month_items_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
             referencedColumns: ["id"]
           },
           {
@@ -900,6 +1496,7 @@ export type Database = {
       }
       service_month_weeks: {
         Row: {
+          church_id: string | null
           created_at: string
           id: string
           program_month: number
@@ -909,6 +1506,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           created_at?: string
           id?: string
           program_month: number
@@ -917,6 +1515,7 @@ export type Database = {
           week_no: number
         }
         Update: {
+          church_id?: string | null
           created_at?: string
           id?: string
           program_month?: number
@@ -924,10 +1523,19 @@ export type Database = {
           service_date?: string
           week_no?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "service_month_weeks_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       service_years: {
         Row: {
+          church_id: string | null
           created_at: string
           end_date: string
           id: string
@@ -937,6 +1545,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           created_at?: string
           end_date: string
           id?: string
@@ -945,6 +1554,7 @@ export type Database = {
           start_date: string
         }
         Update: {
+          church_id?: string | null
           created_at?: string
           end_date?: string
           id?: string
@@ -952,11 +1562,20 @@ export type Database = {
           label?: string | null
           start_date?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "service_years_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       spiritual_daily_logs: {
         Row: {
           activity_type: string
+          church_id: string | null
           created_at: string
           day: number
           id: string
@@ -969,6 +1588,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           activity_type: string
+          church_id?: string | null
           created_at?: string
           day: number
           id?: string
@@ -980,6 +1600,7 @@ export type Database = {
         }
         Update: {
           activity_type?: string
+          church_id?: string | null
           created_at?: string
           day?: number
           id?: string
@@ -991,7 +1612,70 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "spiritual_daily_logs_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "spiritual_daily_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      suggestion_comments: {
+        Row: {
+          body: string | null
+          church_id: string | null
+          created_at: string
+          id: string
+          media_kind: string | null
+          media_url: string | null
+          suggestion_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          church_id?: string | null
+          created_at?: string
+          id?: string
+          media_kind?: string | null
+          media_url?: string | null
+          suggestion_id: string
+          user_id?: string
+        }
+        Update: {
+          body?: string | null
+          church_id?: string | null
+          created_at?: string
+          id?: string
+          media_kind?: string | null
+          media_url?: string | null
+          suggestion_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "suggestion_comments_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "suggestion_comments_suggestion_id_fkey"
+            columns: ["suggestion_id"]
+            isOneToOne: false
+            referencedRelation: "suggestions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "suggestion_comments_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -1003,9 +1687,11 @@ export type Database = {
         Row: {
           audio_url: string | null
           body: string
+          church_id: string | null
           created_at: string
           id: string
           images: string[]
+          origin: string
           replied_at: string | null
           reply: string | null
           reply_by: string | null
@@ -1019,9 +1705,11 @@ export type Database = {
         Insert: {
           audio_url?: string | null
           body: string
+          church_id?: string | null
           created_at?: string
           id?: string
           images?: string[]
+          origin?: string
           replied_at?: string | null
           reply?: string | null
           reply_by?: string | null
@@ -1034,9 +1722,11 @@ export type Database = {
         Update: {
           audio_url?: string | null
           body?: string
+          church_id?: string | null
           created_at?: string
           id?: string
           images?: string[]
+          origin?: string
           replied_at?: string | null
           reply?: string | null
           reply_by?: string | null
@@ -1047,6 +1737,13 @@ export type Database = {
           video_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "suggestions_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "suggestions_reply_by_fkey"
             columns: ["reply_by"]
@@ -1061,29 +1758,48 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "suggestions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
         Row: {
+          church_id: string | null
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           id?: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
+          church_id?: string | null
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       visitations: {
         Row: {
+          church_id: string | null
           created_at: string
           id: string
           member_id: string
@@ -1094,6 +1810,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          church_id?: string | null
           created_at?: string
           id?: string
           member_id: string
@@ -1103,6 +1820,7 @@ export type Database = {
           week_start?: string
         }
         Update: {
+          church_id?: string | null
           created_at?: string
           id?: string
           member_id?: string
@@ -1111,7 +1829,63 @@ export type Database = {
           servant_id?: string
           week_start?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "visitations_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wheel_questions: {
+        Row: {
+          church_id: string | null
+          correct: number
+          created_at: string
+          created_by: string | null
+          id: string
+          options: string[]
+          question: string
+          sector: string
+          source: string
+          stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          church_id?: string | null
+          correct?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          options: string[]
+          question: string
+          sector?: string
+          source?: string
+          stage: string
+        }
+        Update: {
+          church_id?: string | null
+          correct?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          options?: string[]
+          question?: string
+          sector?: string
+          source?: string
+          stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wheel_questions_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -1138,6 +1912,22 @@ export type Database = {
           full_name: string
           id: string
           visited: boolean
+        }[]
+      }
+      admin_account_info: {
+        Args: { _member: string }
+        Returns: {
+          academic_year: string
+          address: string
+          birth_date: string
+          class_name: string
+          confession_father: string
+          created_at: string
+          email: string
+          last_sign_in_at: string
+          phone: string
+          phone2: string
+          status: string
         }[]
       }
       admin_add_servant: {
@@ -1191,6 +1981,24 @@ export type Database = {
           score: number
         }[]
       }
+      admin_redemption_history: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_note: string
+          balance_after: number
+          balance_before: number
+          cost: number
+          created_at: string
+          gift_emoji: string
+          gift_id: string
+          gift_name: string
+          id: string
+          status: string
+          user_gift_times: number
+          user_id: string
+          user_times: number
+        }[]
+      }
       admin_remove_member: { Args: { _member: string }; Returns: undefined }
       admin_review_log: {
         Args: {
@@ -1237,6 +2045,10 @@ export type Database = {
       }
       admin_set_account_type: {
         Args: { _member: string; _type: string }
+        Returns: undefined
+      }
+      admin_set_confession_father: {
+        Args: { _father: string; _member: string }
         Returns: undefined
       }
       admin_set_redemption: {
@@ -1287,7 +2099,14 @@ export type Database = {
           photo_url: string
         }[]
       }
+      can_read_message_media: { Args: { _path: string }; Returns: boolean }
+      can_read_suggestion: { Args: { _sid: string }; Returns: boolean }
+      can_see_audience: {
+        Args: { _aud: string; _uid: string }
+        Returns: boolean
+      }
       can_view_contacts: { Args: { _uid: string }; Returns: boolean }
+      check_church_code: { Args: { _code: string }; Returns: string }
       claim_service_month_item: {
         Args: { _item_id: string; _servant_id: string }
         Returns: undefined
@@ -1297,6 +2116,8 @@ export type Database = {
         Args: { _month: number; _year: number }
         Returns: undefined
       }
+      export_backup: { Args: Record<PropertyKey, never>; Returns: Json }
+      file_church_ok: { Args: { _name: string }; Returns: boolean }
       get_attendance_stats: {
         Args: { _academic_year?: string; _date: string }
         Returns: Json
@@ -1358,10 +2179,22 @@ export type Database = {
           points: number
         }[]
       }
+      list_message_contacts: {
+        Args: { _type?: string }
+        Returns: {
+          account_type: string
+          avatar: string
+          full_name: string
+          id: string
+          photo_url: string
+        }[]
+      }
+      mark_messages_read: { Args: { _from: string }; Returns: number }
       mark_servant_attendance: {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      member_points_history: { Args: { _uid: string }; Returns: Json }
       member_visit_history: {
         Args: { _member: string }
         Returns: {
@@ -1372,12 +2205,27 @@ export type Database = {
           week_start: string
         }[]
       }
+      my_church_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_contact: {
         Args: Record<PropertyKey, never>
         Returns: {
           address: string
           birth_date: string
+          confession_father: string
           phone: string
+        }[]
+      }
+      my_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_type: string
+          avatar: string
+          full_name: string
+          last_at: string
+          last_body: string
+          other_id: string
+          photo_url: string
+          unread: number
         }[]
       }
       my_deductions: {
@@ -1394,6 +2242,15 @@ export type Database = {
         Args: { _offset?: number }
         Returns: number
       }
+      notify_servants_daily: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      notify_today_birthdays: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      open_quiz_question: { Args: { _question: string }; Returns: Json }
       owner_list_staff: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1409,11 +2266,40 @@ export type Database = {
         Args: { _can_view: boolean; _is_admin: boolean; _user: string }
         Returns: undefined
       }
+      people_photos: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          photo_url: string
+        }[]
+      }
+      person_points_details: {
+        Args: { _month: number; _type: string; _uid: string; _year: number }
+        Returns: {
+          code: string
+          d: string
+          points: number
+          src: string
+          wk: number
+        }[]
+      }
       points_of: { Args: { _uid: string }; Returns: number }
+      points_year_board: {
+        Args: { _type: string; _year: number }
+        Returns: {
+          avatar: string
+          full_name: string
+          id: string
+          months: number[]
+          photo_url: string
+          total: number
+        }[]
+      }
       promote_academic_years: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      push_hook_post: { Args: { _body: Json }; Returns: undefined }
       quiz_league: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1427,6 +2313,14 @@ export type Database = {
         }[]
       }
       quiz_open: { Args: { _quiz: string }; Returns: boolean }
+      quiz_prev_done: {
+        Args: { _question: string; _uid: string }
+        Returns: boolean
+      }
+      quiz_q_done: {
+        Args: { _question: string; _uid: string }
+        Returns: boolean
+      }
       quiz_questions_for: {
         Args: { _quiz: string }
         Returns: {
@@ -1440,13 +2334,18 @@ export type Database = {
         Args: { _quiz: string }
         Returns: {
           correct: number
+          expired: boolean
           id: string
           image_url: string
           is_correct: boolean
+          locked: boolean
           my_choice: number
+          opened_at: string
           options: string[]
           points: number
           question: string
+          server_now: string
+          time_seconds: number
         }[]
       }
       record_daily_attendance: {
@@ -1468,6 +2367,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      register_push_subscription: {
+        Args: { _auth: string; _endpoint: string; _p256dh: string }
+        Returns: undefined
+      }
+      seed_church: { Args: { _cid: string }; Returns: undefined }
+      servant_balance_of: { Args: { _uid: string }; Returns: number }
       servant_members: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1480,12 +2385,59 @@ export type Database = {
           visited: boolean
         }[]
       }
+      servant_month_preps: {
+        Args: { _month: number; _year: number }
+        Returns: {
+          audio_url: string
+          avatar: string
+          comments: Json
+          feedback: string
+          feedback_audio_url: string
+          feedback_by_name: string
+          full_name: string
+          id: string
+          images: string[]
+          notes: string
+          photo_url: string
+          reactions: Json
+          updated_at: string
+          user_id: string
+          video_url: string
+          week_start: string
+        }[]
+      }
+      servant_points_board: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar: string
+          full_name: string
+          id: string
+          photo_url: string
+          total: number
+        }[]
+      }
+      servant_points_months: {
+        Args: { _uid: string; _year: number }
+        Returns: {
+          m: number
+          points: number
+        }[]
+      }
+      servant_prep_months: {
+        Args: { _year: number }
+        Returns: {
+          m: number
+          n: number
+        }[]
+      }
       servant_report_absence_alert: {
         Args: { _message: string }
         Returns: undefined
       }
+      servant_service_points: { Args: { _uid: string }; Returns: number }
       servant_submit_quiz: {
         Args: {
+          _audience?: string
           _closes_at: string
           _opens_at: string
           _questions: Json
@@ -1494,6 +2446,7 @@ export type Database = {
         }
         Returns: string
       }
+      servant_wallet: { Args: Record<PropertyKey, never>; Returns: Json }
       servant_week_preps: {
         Args: { _week?: string }
         Returns: {
@@ -1553,6 +2506,19 @@ export type Database = {
           staff_notes: string
         }[]
       }
+      staff_get_person: {
+        Args: { _id: string }
+        Returns: {
+          academic_year: string
+          address: string
+          birth_date: string
+          confession_father: string
+          full_name: string
+          phone: string
+          phone2: string
+          staff_notes: string
+        }[]
+      }
       staff_set_extra: {
         Args: { _id: string; _notes: string; _phone2: string }
         Returns: undefined
@@ -1561,6 +2527,7 @@ export type Database = {
         Args: {
           _address: string
           _birth: string
+          _confession_father?: string
           _id: string
           _name: string
           _phone: string
@@ -1569,11 +2536,17 @@ export type Database = {
         Returns: undefined
       }
       submit_quiz: { Args: { _answers: Json; _quiz: string }; Returns: Json }
+      tenantize: { Args: Record<PropertyKey, never>; Returns: number }
+      unread_messages_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       update_my_contact: {
         Args: {
           _academic_year: string
           _address: string
           _birth_date: string
+          _confession_father?: string
           _name: string
           _phone: string
         }
@@ -1593,6 +2566,7 @@ export type Database = {
         Returns: {
           address: string
           birth_date: string
+          confession_father: string
           phone: string
         }[]
       }
