@@ -29,8 +29,8 @@ function isDayTime() {
 export function applyTheme(mode: ThemeMode, accent: ThemeAccent) {
   const resolved = mode === "auto" ? (isDayTime() ? "day" : "night") : mode;
   const root = document.documentElement;
-  root.dataset.mode = resolved;
-  root.dataset.accent = accent;
+  root.dataset["mode"] = resolved;
+  root.dataset["accent"] = accent;
   root.style.colorScheme = resolved === "day" ? "light" : "dark";
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", resolved === "day" ? "#f7f5ef" : "#0f1a2e");

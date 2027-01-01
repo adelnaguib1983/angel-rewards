@@ -1,27 +1,28 @@
 // ملف جديد: src/lib/webpush.server.ts
 // إرسال Web Push بدون أي مكتبة خارجية (WebCrypto فقط) — يشتغل على سيرفر التطبيق
 const enc = new TextEncoder();
+type Bytes = Uint8Array<ArrayBuffer>;
 
-function b64uToBytes(s: string): Uint8Array {
+function b64uToBytes(s: string): Bytes {
   const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
-function bytesToB64u(b: ArrayBuffer | Uint8Array): string {
-  const u = b instanceof Uint8Array ? b : new Uint8Array(b);
+function bytesToB64u(b: ArrayBuffer | Bytes): string {
+  const u: Bytes = new Uint8Array(b);
   let s = "";
-  for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+  for (const byte of u) s += String.fromCharCode(byte);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-function concat(...parts: Uint8Array[]): Uint8Array {
+function concat(...parts: Bytes[]): Bytes {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
-async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bytes: number): Promise<Uint8Array> {
+async function hkdf(salt: Bytes, ikm: Bytes, info: Bytes, bytes: number): Promise<Bytes> {
   const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
   return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, bytes * 8));
 }
@@ -38,7 +39,7 @@ async function vapidHeader(endpoint: string, publicKey: string, privateKey: stri
 }
 
 /** تشفير الرسالة بطريقة aes128gcm (RFC 8291) */
-export async function encryptPayload(p256dh: string, authSecret: string, payload: string): Promise<Uint8Array> {
+export async function encryptPayload(p256dh: string, authSecret: string, payload: string): Promise<Bytes> {
   const uaPublic = b64uToBytes(p256dh);
   const auth = b64uToBytes(authSecret);
   const local = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
@@ -57,9 +58,9 @@ export async function encryptPayload(p256dh: string, authSecret: string, payload
 
 /** إرسال إشعار لجهاز واحد */
 export async function sendWebPush(sub: { endpoint: string; p256dh: string; auth: string }, payload: string): Promise<Response> {
-  const publicKey = process.env.VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT || "mailto:admin@example.com";
+  const publicKey = process.env["VAPID_PUBLIC_KEY"];
+  const privateKey = process.env["VAPID_PRIVATE_KEY"];
+  const subject = process.env["VAPID_SUBJECT"] || "mailto:admin@example.com";
   if (!publicKey || !privateKey) throw new Error("VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY مش موجودين في Secrets");
   const body = await encryptPayload(sub.p256dh, sub.auth, payload);
   return fetch(sub.endpoint, {
