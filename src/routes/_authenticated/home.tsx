@@ -76,6 +76,20 @@ function Home() {
   const [modalTab, setModalTab] = useState<TabKey | null>(null);
   const [fill, setFill] = useState(false);
   const [quickActivity, setQuickActivity] = useState<string | null>(null);
+  const { data: activitySettings } = useSettings();
+  const extraActivities = (activitySettings ?? []).filter(
+    (s) =>
+      ![
+        "mass",
+        "service",
+        "prayer",
+        "daily_bible",
+        "bible",
+        "communion",
+        "confession",
+        "giving",
+      ].includes(s.key),
+  );
 
   // عدادات التبويبات: كل تبويب له إشعاراته، والرقم مايختفيش غير لما تفتح التبويب نفسه
   const TAB_KINDS: Record<string, string[]> = {
@@ -185,8 +199,16 @@ function Home() {
               { id: "communion", icon: "🍞", label: "التناول", bg: "bg-rose-500 hover:bg-rose-600" },
               { id: "confession", icon: "🕊️", label: "الاعتراف", bg: "bg-cyan-500 hover:bg-cyan-600" },
               { id: "giving", icon: "🎁", label: "العطاء", bg: "bg-teal-500 hover:bg-teal-600" },
+                           { id: "giving", icon: "🎁", label: "العطاء", bg: "bg-teal-500 hover:bg-teal-600" },
+              ...extraActivities.map((a) => ({
+                id: a.key,
+                icon: a.emoji || "⭐",
+                label: a.label,
+                bg: "bg-sky-500 hover:bg-sky-600",
+              })),
               { id: "suggest", icon: "💡", label: "اقتراحات", bg: "bg-indigo-500 hover:bg-indigo-600" },
             ].map((item) => (
+
               <button
                 key={item.id}
                 type="button"
@@ -736,6 +758,26 @@ function Tracker({
       <p className="mt-3 text-center text-xs text-muted-foreground">
         🔒 استخدم الشريط الجانبي لفتح الأنشطة وتسجيل الأسبوع الحالي.
       </p>
+            {settings && settings.length > 0 && (
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {settings.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => setActiveActivity(s.key)}
+              className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card px-3 py-2.5 text-sm font-extrabold transition hover:bg-muted"
+            >
+              <span className="truncate">
+                {s.emoji} {s.label}
+              </span>
+              <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
+                +{s.points}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <Verses logs={logs ?? []} />
 
       <Dialog open={!!activeActivity} onOpenChange={(open) => !open && setActiveActivity(null)}>
