@@ -1248,7 +1248,7 @@ function ContactDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const { data: me } = useMe();
   const qc = useQueryClient();
   const p = me?.profile;
-  const [f, setF] = useState({ full_name: "", academic_year: "", birth_date: "", phone: "", address: "" });
+  const [f, setF] = useState({ full_name: "", academic_year: "", birth_date: "", phone: "", address: "", confession_father: "" });
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -1262,6 +1262,8 @@ function ContactDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         birth_date: c?.birth_date ?? "",
         phone: c?.phone ?? "",
         address: c?.address ?? "",
+        confession_father: c?.confession_father ?? "",
+
       });
     });
   }, [open, p, loaded]);
@@ -1275,6 +1277,8 @@ function ContactDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
       _birth_date: (f.birth_date || null) as string,
       _phone: f.phone,
       _address: f.address,
+      _confession_father: f.confession_father,
+
     });
     if (error) return toast.error(error.message);
     toast.success("تم حفظ بياناتك");
@@ -1337,6 +1341,11 @@ function ContactDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             <Label>العنوان</Label>
             <Input maxLength={200} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
           </div>
+          <div>
+  <Label>أب الاعتراف 🙏</Label>
+  <Input maxLength={100} placeholder="مثال: أبونا يوحنا" value={f.confession_father} onChange={(e) => setF({ ...f, confession_father: e.target.value })} />
+</div>
+
         </div>
         <button type="button" onClick={save} className="pop rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground">
           حفظ
