@@ -38,6 +38,8 @@ function AuthPage() {
   const [birth, setBirth] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [confessionFather, setConfessionFather] = useState("");
+
   const [churchCode, setChurchCode] = useState("");
   const [newChurchName, setNewChurchName] = useState("");
 
@@ -61,6 +63,8 @@ function AuthPage() {
         }
         if (!address.trim()) throw new Error("العنوان إجباري");
         if (!birth) throw new Error("تاريخ الميلاد إجباري");
+        if (!confessionFather.trim()) throw new Error("اسم أب الاعتراف إجباري");
+
         if (!normalizedChurchCode) throw new Error("كود الخدمة أو الكنيسة إجباري");
 
         const d = new Date(birth);
@@ -92,6 +96,8 @@ function AuthPage() {
               phone: phone.trim(),
               birth_date: birth,
               address: address.trim(),
+              confession_father: confessionFather.trim(),
+
               account_type: servant ? "servant" : "member",
               academic_year: servant ? undefined : year,
               class_name: servant ? undefined : cls.trim(),
@@ -391,6 +397,16 @@ function AuthPage() {
                     onChange={(e) => setAddress(e.target.value)}
                   />
                 </div>
+<div>
+  <Label>أب الاعتراف 🙏 *</Label>
+  <Input
+    required
+    maxLength={100}
+    placeholder="مثال: أبونا يوحنا"
+    value={confessionFather}
+    onChange={(e) => setConfessionFather(e.target.value)}
+  />
+</div>
 
                 <div>
                   <Label>كود الخدمة أو الكنيسة ⛪ *</Label>
