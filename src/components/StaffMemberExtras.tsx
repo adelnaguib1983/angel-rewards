@@ -1031,6 +1031,8 @@ export function PersonDialog({ person, mode, onClose }: { person?: { id: string;
           <label className="block text-sm font-bold">رقم الموبايل *<input className={inp} inputMode="tel" placeholder="01012345678" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
           <label className="block text-sm font-bold">رقم إضافي / ولي الأمر (اختياري)<input className={inp} inputMode="tel" value={f.phone2} onChange={(e) => setF({ ...f, phone2: e.target.value })} /></label>
           <label className="block text-sm font-bold">العنوان *<input className={inp} maxLength={200} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
+        <label className="block text-sm font-bold">أب الاعتراف 🙏<input className={inp} maxLength={100} placeholder="مثال: أبونا يوحنا" value={f.confessionFather} onChange={(e) => setF({ ...f, confessionFather: e.target.value })} /></label>
+
           <label className="block text-sm font-bold">ملاحظات (اختياري)<textarea className={inp} rows={3} maxLength={1000} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
           <button disabled={busy} onClick={save} className="pop w-full rounded-2xl bg-primary py-3 font-extrabold text-primary-foreground disabled:opacity-60">{busy ? "جاري الحفظ..." : "حفظ"}</button>
         </div>
