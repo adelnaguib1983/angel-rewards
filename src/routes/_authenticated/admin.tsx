@@ -5,7 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppHeader } from "@/components/AppHeader";
-import { PROFILE_COLS, ACADEMIC_YEARS, MONTHS, REDEEM_STATUS, cairoDate, cairoWeek, useMe, useSettings, fileToDataUrl } from "@/lib/app";
+import { useServerFn } from "@tanstack/react-start";
+import { PROFILE_COLS, ACADEMIC_YEARS, MONTHS, REDEEM_STATUS, cairoDate, cairoWeek, useMe, useSettings, fileToDataUrl, OT_BOOKS, NT_BOOK_NAMES } from "@/lib/app";
+import { Textarea } from "@/components/ui/textarea";
+import { generateQuizDraft } from "@/lib/quiz-ai.functions";
+
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ServantsAbsenceAlertButton } from "@/components/AbsenceAlertButtons";
@@ -1222,13 +1226,24 @@ function BadgesAndPoints() {
   const { data: settings } = useSettings();
   const { data: badges } = useQuery({ queryKey: ["badges"], queryFn: async () => (await supabase.from("badges").select("*").order("threshold")).data ?? [] });
   const [f, setF] = useState({ name: "", emoji: "🏅", description: "", threshold: 100 });
-  const [na, setNa] = useState({ label: "", emoji: "⭐", points: 10 });
+  const [na, setNa] = useState({ label: "", emoji: "⭐", points: 10, frequency: "weekly" as "weekly" | "daily" });
+
   const addActivity = async () => {
     if (!na.label.trim()) return toast.error("اكتب اسم النشاط");
     const key = "a_" + Date.now().toString(36);
-    const { error } = await supabase.from("activity_settings").insert({ key, label: na.label.trim(), emoji: na.emoji || "⭐", points: na.points, sort: (settings?.length ?? 0) + 1 });
-    if (error) return toast.error(error.message);
-    toast.success("تمت إضافة النشاط"); setNa({ label: "", emoji: "⭐", points: 10 }); qc.invalidateQueries({ queryKey: ["settings"] });
+    const { error } = await supabase.from("activity_settings").insert({
+  key,
+  label: na.label.trim(),
+  emoji: na.emoji || "⭐",
+  points: na.points,
+  frequency: na.frequency,
+  sort: (settings?.length ?? 0) + 1,
+});
+if (error) return toast.error(error.message);
+toast.success("تمت إضافة النشاط");
+setNa({ label: "", emoji: "⭐", points: 10, frequency: "weekly" });
+qc.invalidateQueries({ queryKey: ["settings"] });
+
   };
   const addBadge = async () => {
     if (!f.name.trim()) return;
@@ -1243,6 +1258,20 @@ function BadgesAndPoints() {
         {settings?.map((s) => (
           <div key={s.key} className="mb-2 flex items-center gap-2">
             <span className="flex-1">{s.emoji} {s.label}</span>
+<select
+  value={s.frequency ?? "weekly"}
+  onChange={async (e) => {
+    const frequency = e.target.value as "weekly" | "daily";
+    const { error } = await supabase.from("activity_settings").update({ frequency }).eq("key", s.key);
+    if (error) toast.error(error.message);
+    else { toast.success("تم تحديث النوع"); qc.invalidateQueries({ queryKey: ["settings"] }); }
+  }}
+  className="rounded-xl border border-border bg-background px-2 py-1 text-xs font-bold"
+>
+  <option value="weekly">أسبوعي</option>
+  <option value="daily">يومي</option>
+</select>
+
             <Input type="number" className="w-24" defaultValue={s.points} onBlur={async (e) => {
               const v = +e.target.value; if (v === s.points) return;
               const { error } = await supabase.from("activity_settings").update({ points: v }).eq("key", s.key);
@@ -1252,12 +1281,22 @@ function BadgesAndPoints() {
         ))}
         <p className="text-xs text-muted-foreground">التغيير يطبق على التسجيلات الجديدة فقط.</p>
         <h4 className="mt-4 mb-2 font-extrabold">➕ نشاط جديد</h4>
-        <div className="grid grid-cols-6 gap-2">
-          <Input value={na.emoji} onChange={(e) => setNa({ ...na, emoji: e.target.value })} />
-          <Input className="col-span-3" value={na.label} onChange={(e) => setNa({ ...na, label: e.target.value })} placeholder="اسم النشاط" />
-          <Input type="number" value={na.points} onChange={(e) => setNa({ ...na, points: +e.target.value })} title="النقاط" />
-          <button onClick={addActivity} className="rounded-xl bg-primary font-bold text-primary-foreground">إضافة</button>
-        </div>
+       <div className="grid grid-cols-6 gap-2">
+  <Input value={na.emoji} onChange={(e) => setNa({ ...na, emoji: e.target.value })} />
+  <Input className="col-span-3" value={na.label} onChange={(e) => setNa({ ...na, label: e.target.value })} placeholder="اسم النشاط" />
+  <Input type="number" value={na.points} onChange={(e) => setNa({ ...na, points: +e.target.value })} title="النقاط" />
+  <select
+    value={na.frequency}
+    onChange={(e) => setNa({ ...na, frequency: e.target.value as "weekly" | "daily" })}
+    className="col-span-4 rounded-xl border border-border bg-background px-2 py-2 text-xs font-bold"
+    title="تكرار النشاط"
+  >
+    <option value="weekly">نشاط أسبوعي (4 مرات بالشهر)</option>
+    <option value="daily">نشاط يومي (بعدد أيام الشهر)</option>
+  </select>
+  <button onClick={addActivity} className="col-span-2 rounded-xl bg-primary py-2 font-bold text-primary-foreground">إضافة</button>
+</div>
+
       </div>
       <div className={card}>
         <h3 className="mb-3 font-extrabold">الأوسمة</h3>
@@ -1601,6 +1640,63 @@ function AdminQuizzes() {
   const [audience, setAudience] = useState("member");
   const [qs, setQs] = useState([blank()]);
 const [submitting, setSubmitting] = useState(false);
+const genQuiz = useServerFn(generateQuizDraft as any);
+const [aiSource, setAiSource] = useState<"text" | "image" | "bible">("text");
+const [aiText, setAiText] = useState("");
+const [aiImage, setAiImage] = useState<string | null>(null);
+const [aiTestament, setAiTestament] = useState<"NT" | "OT">("NT");
+const [aiBook, setAiBook] = useState(NT_BOOK_NAMES[0]);
+const [aiChapter, setAiChapter] = useState("1");
+const [aiChapterTo, setAiChapterTo] = useState("");
+const [aiVerses, setAiVerses] = useState("");
+const [aiCount, setAiCount] = useState(5);
+const [aiPts, setAiPts] = useState(5);
+const [aiLoading, setAiLoading] = useState(false);
+
+const handleAiGenerate = async () => {
+  setAiLoading(true);
+  try {
+    const data: any = { sourceType: aiSource, count: aiCount, pointsPerQuestion: aiPts };
+    if (aiSource === "text") {
+      if (!aiText.trim()) return toast.error("اكتب أو الصق النص أولًا");
+      data.text = aiText.trim();
+    } else if (aiSource === "image") {
+      if (!aiImage) return toast.error("اختر صورة أولًا");
+      data.imageDataUrl = aiImage;
+    } else {
+      if (!aiChapter || Number(aiChapter) < 1) return toast.error("حدد الأصحاح");
+      data.bible = {
+        book: aiBook,
+        chapter: Number(aiChapter),
+        ...(aiChapterTo && Number(aiChapterTo) > Number(aiChapter) ? { chapterTo: Number(aiChapterTo) } : {}),
+        ...(aiVerses.trim()
+          ? (() => {
+              const m = aiVerses.trim().match(/^(\d+)\s*(?:-\s*(\d+))?$/);
+              return m ? { from: Number(m[1]), to: m[2] ? Number(m[2]) : undefined } : {};
+            })()
+          : {}),
+      };
+    }
+    const out = await genQuiz({ data } as any);
+    if (!out?.questions?.length) throw new Error("لم يتم توليد أسئلة");
+    if (out.title) setTitle(out.title);
+    setQs(
+      out.questions.map((q: any) => ({
+        question: q.question,
+        options: q.options,
+        correct: q.correct,
+        points: q.points || aiPts,
+        image_url: null,
+        time_seconds: 30,
+      }))
+    );
+    toast.success(`تم توليد ${out.questions.length} سؤالًا — راجعها ثم اضغط نشر المسابقة ✅`);
+  } catch (e: any) {
+    toast.error(e.message || "تعذر توليد المسابقة");
+  } finally {
+    setAiLoading(false);
+  }
+};
 
   const [results, setResults] = useState<{ id: string; title: string } | null>(null);
   const { data: quizzes } = useQuery({ queryKey: ["admin-quizzes"], queryFn: async () => (await supabase.from("quizzes").select("*").order("created_at", { ascending: false })).data ?? [] });
@@ -1649,13 +1745,132 @@ const [submitting, setSubmitting] = useState(false);
           <label className="cursor-pointer rounded-xl border-2 border-dashed border-border p-2 text-center text-xs font-bold hover:bg-muted">{qimg ? <img src={qimg} alt="" className="mx-auto h-12 rounded" /> : "📷 صورة المسابقة"}<input type="file" accept="image/*" className="hidden" onChange={(e) => pickImg(e, setQimg)} /></label>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">اترك الوقت فارغًا لتفتح فورًا ولا تُقفل. التصحيح تلقائي بعد كل سؤال والنقاط تُضاف للمجموع، والمخدوم لا يستطيع إعادة الحل.</p>
+       <div className="mt-4 space-y-3 rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 p-3">
+  <h3 className="text-sm font-extrabold">🤖 توليد المسابقة بالذكاء الاصطناعي</h3>
+  <div className="grid grid-cols-3 gap-2">
+    {([["text", "📝 نص"], ["image", "📷 صورة"], ["bible", "📖 شاهد كتابي"]] as const).map(([k, l]) => (
+      <button
+        key={k}
+        type="button"
+        onClick={() => setAiSource(k)}
+        className={`rounded-xl py-2 text-xs font-bold transition ${aiSource === k ? "bg-primary text-primary-foreground" : "bg-card"}`}
+      >
+        {l}
+      </button>
+    ))}
+  </div>
+
+  {aiSource === "text" && (
+    <Textarea
+      rows={3}
+      value={aiText}
+      onChange={(e) => setAiText(e.target.value)}
+      placeholder="اكتب أو الصق نص الدرس هنا..."
+    />
+  )}
+
+  {aiSource === "image" && (
+    <div className="space-y-2">
+      {aiImage && <img src={aiImage} alt="" className="mx-auto max-h-40 rounded-xl object-cover" />}
+      <label className="flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-border bg-card p-4 text-xs font-bold hover:bg-muted">
+        📷 اضغط لاختيار صورة الدرس
+        <input type="file" accept="image/*" className="hidden" onChange={(e) => pickImg(e, setAiImage)} />
+      </label>
+    </div>
+  )}
+
+  {aiSource === "bible" && (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        {([["OT", "العهد القديم"], ["NT", "العهد الجديد"]] as const).map(([k, l]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => {
+              setAiTestament(k);
+              setAiBook((k === "OT" ? OT_BOOKS : NT_BOOK_NAMES)[0]);
+            }}
+            className={`rounded-xl py-1.5 text-xs font-bold ${aiTestament === k ? "bg-primary text-primary-foreground" : "bg-card"}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+      <select
+        value={aiBook}
+        onChange={(e) => setAiBook(e.target.value)}
+        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+      >
+        {(aiTestament === "OT" ? OT_BOOKS : NT_BOOK_NAMES).map((b) => (
+          <option key={b}>{b}</option>
+        ))}
+      </select>
+      <div className="grid grid-cols-3 gap-2">
+        <Input type="number" min={1} value={aiChapter} onChange={(e) => setAiChapter(e.target.value)} placeholder="من أصحاح" />
+        <Input type="number" min={1} value={aiChapterTo} onChange={(e) => setAiChapterTo(e.target.value)} placeholder="إلى أصحاح" />
+        <Input value={aiVerses} onChange={(e) => setAiVerses(e.target.value)} placeholder="آيات: 1-10" />
+      </div>
+    </div>
+  )}
+
+  <div className="grid grid-cols-2 gap-2">
+    <label className="text-xs font-bold">
+      عدد الأسئلة
+      <Input
+        type="number"
+        min={1}
+        max={50}
+        value={aiCount}
+        onChange={(e) => setAiCount(Math.max(1, Math.min(50, +e.target.value || 1)))}
+      />
+    </label>
+    <label className="text-xs font-bold">
+      درجة كل سؤال
+      <Input
+        type="number"
+        min={1}
+        max={50}
+        value={aiPts}
+        onChange={(e) => setAiPts(Math.max(1, Math.min(50, +e.target.value || 1)))}
+      />
+    </label>
+  </div>
+
+  <button
+    type="button"
+    onClick={handleAiGenerate}
+    disabled={aiLoading}
+    className="w-full rounded-xl bg-primary py-2 text-sm font-extrabold text-primary-foreground disabled:opacity-50"
+  >
+    {aiLoading ? "⏳ جاري توليد الأسئلة..." : "✨ توليد الأسئلة الآن"}
+  </button>
+</div>
+
         {qs.map((q, i) => (
           <div key={i} className="mt-3 rounded-2xl bg-muted p-3">
-            <div className="flex gap-2"><Input value={q.question} onChange={(e) => upd(i, { question: e.target.value })} placeholder={`السؤال ${i + 1}`} />
-              <Input type="number" className="w-20" value={q.points} onChange={(e) => upd(i, { points: +e.target.value })} title="الدرجة" />
-                            <Input type="number" min={0} className="w-24" value={q.time_seconds ?? ""} onChange={(e) => upd(i, { time_seconds: e.target.value === "" ? null : +e.target.value })} placeholder="⏱️ ثواني" title="وقت السؤال بالثواني (فاضي = من غير وقت)" />
-              <label className="cursor-pointer rounded-lg bg-card px-2 py-1 text-lg" title="صورة للسؤال">📷<input type="file" accept="image/*" className="hidden" onChange={(e) => pickImg(e, (u) => upd(i, { image_url: u }))} /></label>
-              {qs.length > 1 && <button onClick={() => setQs(qs.filter((_, j) => j !== i))} className="text-destructive">✕</button>}</div>
+           <div className="space-y-2">
+  <Textarea
+    rows={2}
+    className="w-full bg-background text-sm font-bold"
+    value={q.question}
+    onChange={(e) => upd(i, { question: e.target.value })}
+    placeholder={`اكتب نص السؤال ${i + 1} هنا...`}
+  />
+  <div className="flex flex-wrap items-center gap-2">
+    <Input type="number" className="w-20" value={q.points} onChange={(e) => upd(i, { points: +e.target.value })} title="الدرجة" />
+    <Input type="number" min={0} className="w-24" value={q.time_seconds ?? ""} onChange={(e) => upd(i, { time_seconds: e.target.value === "" ? null : +e.target.value })} placeholder="⏱️ ثواني" title="وقت السؤال بالثواني (فاضي = من غير وقت)" />
+    <label className="cursor-pointer rounded-lg bg-card px-3 py-1.5 text-lg" title="صورة للسؤال">
+      📷
+      <input type="file" accept="image/*" className="hidden" onChange={(e) => pickImg(e, (u) => upd(i, { image_url: u }))} />
+    </label>
+    {qs.length > 1 && (
+      <button onClick={() => setQs(qs.filter((_, j) => j !== i))} className="mr-auto rounded-lg bg-destructive/10 px-2.5 py-1 font-bold text-destructive">
+        ✕ حذف
+      </button>
+    )}
+  </div>
+</div>
+
             {q.image_url && <div className="mt-2 flex items-center gap-2"><img src={q.image_url} alt="" className="h-16 rounded-lg" /><button onClick={() => upd(i, { image_url: null })} className="text-xs text-destructive">إزالة</button></div>}
             <div className="mt-2 grid gap-2 sm:grid-cols-2">{q.options.map((o, k) => (
               <label key={k} className="flex items-center gap-2"><input type="radio" checked={q.correct === k} onChange={() => upd(i, { correct: k })} title="الإجابة الصحيحة" />
