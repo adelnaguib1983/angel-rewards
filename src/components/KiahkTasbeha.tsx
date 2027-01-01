@@ -382,7 +382,7 @@ export function KiahkBanner({ className = "" }: { className?: string }) {
 
               تسبحة وسهرة كيهك المباركة
             </div>
-            <div className="truncate text-xs font-bold text-muted-foreground">
+            <div className="leading-snug text-xs font-bold text-muted-foreground">
               الهوسات، الثيؤطوكيات، الذوكصولوجيات، المجمع وكل المدائح
             </div>
           </div>
