@@ -38,6 +38,8 @@ import { PersonPic } from "@/components/PersonPic";
 import { StageAbsenceAlerts } from "@/components/AbsenceAlertButtons";
 import { OccasionCard } from "@/components/ChurchOccasions";
 import { BioSetupCard } from "@/components/BioSetupCard";
+import { KiahkBanner } from "@/components/KiahkTasbeha";
+
 import {
   savePendingAttendanceLocally,
   getPendingAttendanceList,
@@ -564,6 +566,8 @@ function ServantPage() {
             </div>
 
             <OccasionCard fullName={p?.full_name} className="mt-3" />
+                        <KiahkBanner className="mt-3" />
+
             <BioSetupCard className="mt-3" />
 
             {/* أيقونات مجموع نقاط الخادم */}
