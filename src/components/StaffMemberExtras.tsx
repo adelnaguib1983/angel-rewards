@@ -961,11 +961,12 @@ export async function removeMember(id: string, name: string, onDone?: () => void
 /* ---------- Edit person / add servant (admin) ---------- */
 export function PersonDialog({ person, mode, onClose }: { person?: { id: string; full_name: string; academic_year?: string; birth_date?: string } | null; mode: "edit" | "servant" | null; onClose: () => void }) {
   const qc = useQueryClient();
-  const [f, setF] = useState({ name: "", year: "", birth: "", phone: "", address: "", phone2: "", notes: "" });
+ const [f, setF] = useState({ name: "", year: "", birth: "", phone: "", address: "", phone2: "", notes: "", confessionFather: "" });
+
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
-    setF({ name: person?.full_name ?? "", year: person?.academic_year ?? "", birth: person?.birth_date ?? "", phone: "", address: "", phone2: "", notes: "" });
+    setF({ name: person?.full_name ?? "", year: person?.academic_year ?? "", birth: person?.birth_date ?? "", phone: "", address: "", phone2: "", notes: "", confessionFather: ""});
     if (!person?.id || !mode) return;
     setLoading(true);
     // دالة آمنة تجيب كل البيانات المسجلة (الميلاد والعنوان والأرقام والملاحظات) دفعة واحدة
@@ -986,6 +987,8 @@ export function PersonDialog({ person, mode, onClose }: { person?: { id: string;
         address: r.address ?? "",
         phone2: r.phone2 ?? "",
         notes: r.staff_notes ?? "",
+        confessionFather: r.confession_father ?? "",
+
       }));
       setLoading(false);
     });
@@ -1008,7 +1011,8 @@ export function PersonDialog({ person, mode, onClose }: { person?: { id: string;
     setBusy(true);
     const res = isNew
       ? await supabase.rpc("admin_add_servant", { _name: f.name, _birth: f.birth, _phone: f.phone, _address: f.address })
-      : await supabase.rpc("staff_update_person", { _id: person!.id, _name: f.name, _year: f.year, _birth: f.birth || null, _phone: f.phone, _address: f.address });
+      : await supabase.rpc("staff_update_person", { _id: person!.id, _name: f.name, _year: f.year, _birth: f.birth || null, _phone: f.phone, _address: f.address, _confession_father: f.confessionFather })
+
     let error = res.error;
     const id = isNew ? res.data : person!.id;
     if (!error && id) error = (await supabase.rpc("staff_set_extra", { _id: id, _phone2: f.phone2, _notes: f.notes })).error;
