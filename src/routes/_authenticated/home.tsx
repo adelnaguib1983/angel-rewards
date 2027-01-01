@@ -66,6 +66,9 @@ const TABS = [
   ["quiz", "🧠", "المسابقة"],
   ["bday", "🎂", "أعياد الميلاد"],
     ["messages", "✉️", "رسائل الخدام والمخدومين"],
+    ["suggest", "💡", "اقتراحات"],
+  ["a_mybe4cy5", "⭐", "المذاكرة"],
+
 ] as const;
 
 type TabKey = (typeof TABS)[number][0];
@@ -199,14 +202,13 @@ function Home() {
               { id: "communion", icon: "🍞", label: "التناول", bg: "bg-rose-500 hover:bg-rose-600" },
               { id: "confession", icon: "🕊️", label: "الاعتراف", bg: "bg-cyan-500 hover:bg-cyan-600" },
               { id: "giving", icon: "🎁", label: "العطاء", bg: "bg-teal-500 hover:bg-teal-600" },
-                           { id: "giving", icon: "🎁", label: "العطاء", bg: "bg-teal-500 hover:bg-teal-600" },
               ...extraActivities.map((a) => ({
                 id: a.key,
                 icon: a.emoji || "⭐",
                 label: a.label,
                 bg: "bg-sky-500 hover:bg-sky-600",
               })),
-              { id: "suggest", icon: "💡", label: "اقتراحات", bg: "bg-indigo-500 hover:bg-indigo-600" },
+
             ].map((item) => (
 
               <button
@@ -224,7 +226,8 @@ function Home() {
                 className={`flex w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-white shadow-sm transition-all duration-200 hover:brightness-105 active:scale-95 ${item.bg}`}
               >
                 <span className="text-base leading-none sm:text-lg">{item.icon}</span>
-                <span className="w-full truncate text-center text-[9.5px] font-extrabold leading-tight sm:text-[10.5px]">
+                               <span className="w-full whitespace-normal break-words text-center text-[9.5px] font-extrabold leading-tight sm:text-[10.5px]">
+
                   {item.label}
                 </span>
               </button>
@@ -247,7 +250,14 @@ function Home() {
                 <button
                   key={k}
                   type="button"
-                                    onClick={() => (k === "quiz" ? openQuiz() : openTab(k))}
+                                    onClick={() => {
+  if (k === "quiz") openQuiz();
+  else if (k === "a_mybe4cy5") {
+    setModalTab("track");
+    setQuickActivity("a_mybe4cy5");
+  } else openTab(k);
+}}
+
                   aria-current={modalTab === k ? "page" : undefined}
                   className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-[10.5px] font-extrabold leading-tight transition sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2 sm:text-xs ${
                     modalTab === k
@@ -324,6 +334,8 @@ function Home() {
               {modalTab === "read" && <DailyReadings />}
               {modalTab === "bday" && <Birthdays />}
                             {modalTab === "messages" && <DirectMessages userId={me.user.id} title="رسائل الخدام والمخدومين" />}
+                                          {modalTab === "suggest" && <SuggestionForm />}
+
               {modalTab === "wheel" && <LuckyWheel userId={me.user.id} />}
               {modalTab === "coach" && <WeeklyCoach />}
               {modalTab === "badges" && (
@@ -765,11 +777,12 @@ function Tracker({
               key={s.key}
               type="button"
               onClick={() => setActiveActivity(s.key)}
-              className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card px-3 py-2.5 text-sm font-extrabold transition hover:bg-muted"
+                           className="flex min-h-[48px] items-center justify-between gap-2 rounded-2xl border border-border bg-card px-3 py-2.5 text-right text-sm font-extrabold transition hover:bg-muted"
             >
-              <span className="truncate">
+              <span className="whitespace-normal break-words leading-snug">
                 {s.emoji} {s.label}
               </span>
+
               <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
                 +{s.points}
               </span>
