@@ -579,11 +579,13 @@ function usePerms() {
 }
 function Contact({ p }: { p: P }) {
   const { data: perms } = usePerms();
-  const [c, setC] = useState<{ birth_date: string | null; phone: string | null; address: string | null } | null>(null);
+ const [c, setC] = useState<{ birth_date: string | null; phone: string | null; address: string | null; confession_father?: string | null } | null>(null);
+
   const reveal = async () => {
     const { data, error } = await supabase.rpc("view_contact", { _member: p.id });
     if (error) return toast.error(error.message);
-    setC(data?.[0] ?? { birth_date: null, phone: null, address: null });
+   setC(data?.[0] ?? { birth_date: null, phone: null, address: null, confession_father: null });
+
   };
   return (
     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
@@ -594,6 +596,8 @@ function Contact({ p }: { p: P }) {
           <dt className="text-muted-foreground">تاريخ الميلاد</dt><dd>{c.birth_date ?? "—"}</dd>
           <dt className="text-muted-foreground">الموبايل</dt><dd dir="ltr" className="text-right">{c.phone ? <a href={`tel:${c.phone}`} className="text-primary">{c.phone}</a> : "—"}</dd>
           <dt className="text-muted-foreground">العنوان</dt><dd>{c.address ?? "—"}</dd>
+          <dt className="text-muted-foreground">أب الاعتراف</dt><dd>{c.confession_father ?? "—"}</dd>
+
         </>
       ) : perms?.contacts ? (
         <dd className="col-span-2"><button onClick={reveal} className="mt-1 rounded-xl bg-muted px-3 py-1 text-xs font-bold">🔒 عرض بيانات التواصل (يُسجَّل في سجل التدقيق)</button></dd>
@@ -728,6 +732,8 @@ function MemberAccountDialog({ member, onClose }: { member: Member | null; onClo
             <div>📱 <b>الموبايل:</b> <span dir="ltr">{data.phone || "—"}</span></div>
             <div>📱 <b>موبايل تاني:</b> <span dir="ltr">{data.phone2 || "—"}</span></div>
             <div>🏠 <b>العنوان:</b> {data.address || "—"}</div>
+            <div>🙏 <b>أب الاعتراف:</b> {data.confession_father || "—"}</div>
+
             <div>🎂 <b>تاريخ الميلاد:</b> {data.birth_date || "—"}</div>
             <div>🎓 <b>المرحلة:</b> {data.academic_year || "—"}</div>
             <div>🏫 <b>الفصل:</b> {data.class_name || "—"}</div>
