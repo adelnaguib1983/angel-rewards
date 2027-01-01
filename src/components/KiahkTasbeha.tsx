@@ -378,7 +378,8 @@ export function KiahkBanner({ className = "" }: { className?: string }) {
             🕯️
           </span>
           <div className="min-w-0">
-            <div className="truncate text-sm font-extrabold text-foreground sm:text-base">
+           <div className="whitespace-normal break-words text-sm font-extrabold leading-snug text-foreground sm:text-base">
+
               تسبحة وسهرة كيهك المباركة
             </div>
             <div className="truncate text-xs font-bold text-muted-foreground">
