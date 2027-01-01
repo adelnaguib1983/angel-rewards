@@ -89,9 +89,11 @@ function Home() {
         "daily_bible",
         "bible",
         "communion",
-        "confession",
+               "confession",
         "giving",
+        "a_mybe4cy5",
       ].includes(s.key),
+
   );
 
   // عدادات التبويبات: كل تبويب له إشعاراته، والرقم مايختفيش غير لما تفتح التبويب نفسه
@@ -677,7 +679,11 @@ function Tracker({
       triggerCheerEffect({
         type: "activity",
         title: "أحسنت يا بطل! 💪",
-        subtitle: `سجّلت ${s?.label ?? "النشاط الأسبوعي"} للأسبوع ${v.week}`,
+                subtitle:
+          (s as any)?.frequency === "daily"
+            ? `سجّلت ${s?.label ?? "النشاط اليومي"} ليوم ${v.week}`
+            : `سجّلت ${s?.label ?? "النشاط الأسبوعي"} للأسبوع ${v.week}`,
+
         points: s?.points,
       });
 
@@ -720,7 +726,12 @@ function Tracker({
     setYm({ y, m });
   };
 
-  const total = (settings?.length ?? 0) * Math.max(4, periods.length);
+   const daysCount = new Date(ym.y, ym.m, 0).getDate();
+  const total = (settings ?? []).reduce(
+    (sum, s) => sum + ((s as any).frequency === "daily" ? daysCount : Math.max(4, periods.length)),
+    0,
+  );
+
   const done = (logs ?? []).filter((l) => l.status === "approved").length;
   const pct = total ? Math.round((done / total) * 100) : 0;
   const books = bv.t === "OT" ? OT_BOOKS : NT_BOOK_NAMES;
@@ -738,6 +749,10 @@ function Tracker({
 
   const sel = "w-full rounded-xl border-2 border-border bg-background px-3 py-2";
   const selectedSetting = settings?.find((s) => s.key === activeActivity);
+  const isDaily = (selectedSetting as any)?.frequency === "daily";
+  const daysInMonth = new Date(ym.y, ym.m, 0).getDate();
+  const todayDay =
+    ym.y === now.getFullYear() && ym.m === now.getMonth() + 1 ? now.getDate() : -1;
 
   return (
     <section dir="rtl">
@@ -809,11 +824,21 @@ function Tracker({
                     +{selectedSetting.points} نقطة
                   </span>
                 </div>
-                <div className="grid grid-cols-4 gap-2">
-                  {periods.map(({ w }) => {
+                                <div className={isDaily ? "grid grid-cols-5 gap-1.5 sm:grid-cols-7" : "grid grid-cols-4 gap-2"}>
+                  {(isDaily
+                    ? Array.from({ length: daysInMonth }, (_, i) => ({
+                        w: i + 1,
+                        label: `يوم ${i + 1}`,
+                        current: !isPast && i + 1 === todayDay,
+                      }))
+                    : periods.map(({ w }) => ({
+                        w,
+                        label: `أسبوع ${w}`,
+                        current: isCurMonth && curPeriod.w === w,
+                      }))
+                  ).map(({ w, label, current }) => {
                     const log = logs?.find((l) => l.activity === selectedSetting.key && l.week === w);
                     const ok = log?.status === "approved";
-                    const current = isCurMonth && curPeriod.w === w;
                     return (
                       <button
                         key={w}
@@ -831,7 +856,7 @@ function Tracker({
                           }
                           add.mutate({ activity: selectedSetting.key, week: w });
                         }}
-                        className={`flex flex-col items-center justify-center rounded-xl border-2 p-3 font-bold transition-all ${
+                        className={`flex flex-col items-center justify-center rounded-xl border-2 p-2.5 font-bold transition-all ${
                           ok
                             ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
                             : current
@@ -839,12 +864,13 @@ function Tracker({
                               : "border-border opacity-40"
                         }`}
                       >
-                        <span className="text-xs">أسبوع {w}</span>
-                        <span className="mt-1 text-lg">{ok ? "✅" : "⏳"}</span>
+                        <span className="text-[11px]">{label}</span>
+                        <span className="mt-1 text-base">{ok ? "✅" : "⏳"}</span>
                       </button>
                     );
                   })}
                 </div>
+
               </div>
             )}
           </div>
