@@ -1651,6 +1651,8 @@ const [aiChapterTo, setAiChapterTo] = useState("");
 const [aiVerses, setAiVerses] = useState("");
 const [aiCount, setAiCount] = useState(5);
 const [aiPts, setAiPts] = useState(5);
+  const [aiTime, setAiTime] = useState(30);
+
 const [aiLoading, setAiLoading] = useState(false);
 
 const handleAiGenerate = async () => {
@@ -1687,7 +1689,8 @@ const handleAiGenerate = async () => {
         correct: q.correct,
         points: q.points || aiPts,
         image_url: null,
-        time_seconds: 30,
+               time_seconds: aiTime || null,
+
       }))
     );
     toast.success(`تم توليد ${out.questions.length} سؤالًا — راجعها ثم اضغط نشر المسابقة ✅`);
@@ -1813,7 +1816,7 @@ const handleAiGenerate = async () => {
     </div>
   )}
 
-  <div className="grid grid-cols-2 gap-2">
+  <div className="grid grid-cols-2 gap-3">
     <label className="text-xs font-bold">
       عدد الأسئلة
       <Input
@@ -1834,6 +1837,18 @@ const handleAiGenerate = async () => {
         onChange={(e) => setAiPts(Math.max(1, Math.min(50, +e.target.value || 1)))}
       />
     </label>
+        <label className="text-xs font-bold">
+      ⏱️ وقت السؤال (ثانية)
+      <Input
+        type="number"
+        min={0}
+        max={600}
+        value={aiTime}
+        onChange={(e) => setAiTime(Math.max(0, Math.min(600, +e.target.value || 0)))}
+        placeholder="0 = بدون وقت"
+      />
+    </label>
+
   </div>
 
   <button
