@@ -622,6 +622,10 @@ function Members() {
   const [mode, setMode] = useState<"add" | "sub">("add");
 
   const [reason, setReason] = useState("");
+  const [accountFor, setAccountFor] = useState<Member | null>(null);
+const [fatherFor, setFatherFor] = useState<Member | null>(null);
+const [monthsFor, setMonthsFor] = useState<Member | null>(null);
+
   const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
   const approved = (members ?? []).filter((m) => m.status === "approved");
   const yearOf = (m: Member) => pmap[m.id]?.academic_year ?? m.academic_year ?? "";
@@ -657,8 +661,13 @@ function Members() {
               <div className="text-center"><div className="text-xs text-muted-foreground">النقاط</div><b className="text-primary">{m.points}</b></div>
               <div className="text-center"><div className="text-xs text-muted-foreground">الرصيد</div><b>{m.balance}</b></div>
               <button onClick={() => setOpen(open === m.id ? null : m.id)} className="rounded-xl bg-muted px-3 py-1.5 text-sm font-bold">التفاصيل</button>
+
               <button onClick={() => setEdit({ id: m.id, full_name: m.full_name, academic_year: yearOf(m) || "أولى إعدادي" })} className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground">✏️ تعديل</button>
-             <button onClick={() => { setAdj(m); setMode("add"); setAmount(0); }} className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground">➕ إضافة نقاط</button>
+            <button onClick={() => setAccountFor(m)} className="rounded-xl border border-emerald-500 px-3 py-1.5 text-sm font-bold text-emerald-700">👤 بيانات الحساب</button>
+<button onClick={() => setFatherFor(m)} className="rounded-xl border border-purple-500 px-3 py-1.5 text-sm font-bold text-purple-700">🙏 أب الاعتراف</button>
+<button onClick={() => setMonthsFor(m)} className="rounded-xl border border-amber-500 px-3 py-1.5 text-sm font-bold text-amber-700">⭐ نقاطي الشهرية</button>
+
+              <button onClick={() => { setAdj(m); setMode("add"); setAmount(0); }} className="rounded-xl bg-accent px-3 py-1.5 text-sm font-bold text-accent-foreground">➕ إضافة نقاط</button>
 <button onClick={() => { setAdj(m); setMode("sub"); setAmount(0); }} className="rounded-xl bg-destructive px-3 py-1.5 text-sm font-bold text-destructive-foreground">➖ خصم نقاط</button>
 
               <button onClick={() => removeMember(m.id, m.full_name, () => qc.invalidateQueries())} className="rounded-xl bg-destructive px-3 py-1.5 text-sm font-bold text-destructive-foreground">🗑️ حذف</button>
@@ -669,6 +678,10 @@ function Members() {
       </div>
       <VisitHistoryDialog member={hist} onClose={() => setHist(null)} />
       <PersonDialog person={edit} mode={edit ? "edit" : null} onClose={() => setEdit(null)} />
+      <MemberAccountDialog member={accountFor} onClose={() => setAccountFor(null)} />
+<MemberFatherDialog member={fatherFor} onClose={() => setFatherFor(null)} />
+<MemberMonthlyPointsDialog member={monthsFor} onClose={() => setMonthsFor(null)} />
+
       <Dialog open={!!adj} onOpenChange={(o) => !o && setAdj(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>{mode === "add" ? "➕ إضافة نقاط لـ" : "➖ خصم نقاط من"} {adj?.full_name}</DialogTitle></DialogHeader>
@@ -686,6 +699,171 @@ function Members() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+function MemberAccountDialog({ member, onClose }: { member: Member | null; onClose: () => void }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["admin-account-info", member?.id],
+    enabled: !!member,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_account_info", { _member: member!.id });
+      if (error) throw error;
+      return data?.[0] ?? null;
+    },
+  });
+  const fmt = (v?: string | null) =>
+    v ? new Date(v).toLocaleString("ar-EG", { timeZone: "Africa/Cairo" }) : "—";
+  const statusLabel = (s?: string) =>
+    s === "approved" ? "✅ معتمد" : s === "pending" ? "⏳ قيد المراجعة" : s === "graduated" ? "🎓 متخرج" : s ?? "—";
+
+  return (
+    <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent dir="rtl" className="max-h-[88vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>👤 بيانات الحساب — {member?.full_name}</DialogTitle></DialogHeader>
+        {isLoading && <p className="text-sm text-muted-foreground">جاري التحميل...</p>}
+        {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
+        {data && (
+          <div className="space-y-2 rounded-2xl border border-emerald-500/50 p-3 text-sm">
+            <div>📧 <b>الإيميل (اسم الدخول):</b> <span dir="ltr">{data.email || "— (مضاف يدويًا بدون حساب)"}</span></div>
+            <div>📱 <b>الموبايل:</b> <span dir="ltr">{data.phone || "—"}</span></div>
+            <div>📱 <b>موبايل تاني:</b> <span dir="ltr">{data.phone2 || "—"}</span></div>
+            <div>🏠 <b>العنوان:</b> {data.address || "—"}</div>
+            <div>🎂 <b>تاريخ الميلاد:</b> {data.birth_date || "—"}</div>
+            <div>🎓 <b>المرحلة:</b> {data.academic_year || "—"}</div>
+            <div>🏫 <b>الفصل:</b> {data.class_name || "—"}</div>
+            <div>👦 <b>النوع:</b> ولد</div>
+            <div>✅ <b>حالة الحساب:</b> {statusLabel(data.status)}</div>
+            <div>📅 <b>تاريخ التسجيل:</b> {fmt(data.created_at)}</div>
+            <div>🔑 <b>آخر دخول:</b> {fmt(data.last_sign_in_at)}</div>
+            <p className="pt-2 text-xs text-muted-foreground">
+              🔒 كلمة السر مش بتظهر لأي حد. لو المخدوم نسيها يستخدم «نسيت كلمة السر» من صفحة الدخول.
+            </p>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MemberFatherDialog({ member, onClose }: { member: Member | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [father, setFather] = useState("");
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-account-info", member?.id],
+    enabled: !!member,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_account_info", { _member: member!.id });
+      if (error) throw error;
+      return data?.[0] ?? null;
+    },
+  });
+
+  useEffect(() => {
+    setFather(data?.confession_father ?? "");
+  }, [data?.confession_father, member?.id]);
+
+  const save = async () => {
+    if (!member) return;
+    const { error } = await supabase.rpc("admin_set_confession_father", {
+      _member: member.id,
+      _father: father.trim(),
+    });
+    if (error) return toast.error(error.message);
+    toast.success("تم حفظ اسم أب الاعتراف");
+    qc.invalidateQueries({ queryKey: ["admin-account-info", member.id] });
+    onClose();
+  };
+
+  return (
+    <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent dir="rtl">
+        <DialogHeader><DialogTitle>🙏 أب الاعتراف — {member?.full_name}</DialogTitle></DialogHeader>
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">جاري التحميل...</p>
+        ) : (
+          <div className="space-y-3">
+            <div className="rounded-xl bg-muted p-3 text-sm">
+              <b>أب الاعتراف المسجّل:</b> {data?.confession_father || "غير محدد بعد"}
+            </div>
+            <label className="block text-sm font-bold">
+              تعديل / إضافة اسم أب الاعتراف
+              <Input
+                className="mt-1"
+                value={father}
+                onChange={(e) => setFather(e.target.value)}
+                placeholder="مثال: أبونا يوحنا"
+              />
+            </label>
+            <button onClick={save} className="w-full rounded-xl bg-primary py-2 font-extrabold text-primary-foreground">
+              حفظ
+            </button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MemberMonthlyPointsDialog({ member, onClose }: { member: Member | null; onClose: () => void }) {
+  const [yr, setYr] = useState(new Date().getFullYear());
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-member-monthly", member?.id, yr],
+    enabled: !!member,
+    queryFn: async () => {
+      const uid = member!.id;
+      const [{ data: logs, error: e1 }, { data: adjs, error: e2 }] = await Promise.all([
+        supabase.from("activity_logs").select("month, points").eq("user_id", uid).eq("year", yr),
+        supabase
+          .from("point_adjustments")
+          .select("amount, created_at")
+          .eq("user_id", uid)
+          .gte("created_at", `${yr}-01-01T00:00:00Z`)
+          .lt("created_at", `${yr + 1}-01-01T00:00:00Z`),
+      ]);
+      if (e1) throw e1;
+      if (e2) throw e2;
+      const totals = Array(12).fill(0) as number[];
+      (logs ?? []).forEach((l) => {
+        if (l.month >= 1 && l.month <= 12) totals[l.month - 1] += Number(l.points ?? 0);
+      });
+      (adjs ?? []).forEach((a) => {
+        const m = new Date(a.created_at).getMonth();
+        if (m >= 0 && m < 12) totals[m] += Number(a.amount ?? 0);
+      });
+      return totals;
+    },
+  });
+  const totalYear = (data ?? []).reduce((s, n) => s + n, 0);
+
+  return (
+    <Dialog open={!!member} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent dir="rtl" className="max-h-[88vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>⭐ نقاطي الشهرية — {member?.full_name}</DialogTitle></DialogHeader>
+        <div className="flex items-center justify-between gap-2">
+          <button onClick={() => setYr((y) => y - 1)} className="rounded-lg bg-muted px-3 py-1 font-bold">◀ {yr - 1}</button>
+          <div className="text-center">
+            <div className="text-xs text-muted-foreground">مجموع {yr}</div>
+            <div className="text-2xl font-black text-primary">{totalYear}</div>
+          </div>
+          <button onClick={() => setYr((y) => y + 1)} className="rounded-lg bg-muted px-3 py-1 font-bold">{yr + 1} ▶</button>
+        </div>
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">جاري التحميل...</p>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            {MONTHS.map((name, i) => {
+              const pts = data?.[i] ?? 0;
+              return (
+                <div key={name} className={`rounded-xl border p-2 text-center ${pts > 0 ? "border-amber-400 bg-amber-500/10" : "bg-muted/40 text-muted-foreground"}`}>
+                  <div className="text-xs font-bold">{name}</div>
+                  <div className="text-lg font-black">{pts}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
