@@ -38,6 +38,8 @@ import { isOffline, queueOfflineInsert } from "@/lib/offline-queue";
 import { PersonPic } from "@/components/PersonPic";
 import { OccasionCard } from "@/components/ChurchOccasions";
 import { BioSetupCard } from "@/components/BioSetupCard";
+import { KiahkBanner } from "@/components/KiahkTasbeha";
+
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
     meta: [
@@ -165,6 +167,8 @@ function Home() {
       <main className="mx-auto max-w-6xl space-y-4 px-2.5 sm:px-4" dir="rtl">
         <WelcomeVoice fullName={p?.full_name} />
         <OccasionCard fullName={p?.full_name} />
+                <KiahkBanner />
+
         <BioSetupCard />
         {/* صف علوي للشريط الجانبي + العمود الرئيسي المحاذي له */}
         <div className="flex items-start gap-2 sm:gap-3">
